@@ -76,8 +76,11 @@
 - [x] 无机场/服务商识别信息（订阅域名、到期时间、流量额度已不体现在仓库文本中）
 - [x] 无用户数据/日志正文
 - [ ] 网络配置：仍保留局域网私有地址 `192.168.31.138` 作为示例（RFC1918，判断为可接受；如需彻底匿名化，发布前统一替换为 `192.168.1.2`）
-- [x] 历史提交已重写：原开发历史含明文 secret，已把仓库重建为单一干净提交后才允许推送
-- [ ] 凭据存储：用户侧 mihomo secret 仍留在 `config.yaml`（未入库，`.gitignore` 覆盖）；**建议发布后轮换一次 controller secret**
+- [x] 历史提交已重写：原开发历史含明文 secret，已把仓库重建为单一发布提交后才推送
+- [x] **2026-12-05 10:11 已轮换** controller secret 与代理口令（改 uci 后重启 OpenClash；新旧值验证见 `SECURITY.md` 与 `07-evidence-log.md` `E29`）
+- [x] 自动化扫描：`tools/secret_scan.py`（工作区/全历史/远端镜像）+ `.githooks/pre-commit` + CI `secrets` job；公开镜像扫描 secret 0 命中（`E28`）
+- [!] 残余：GitHub 上旧提交 `18a226b` 仍可被 API 取回（`E27`），因凭据已轮换，旧值已失效；如需清痕需联系 GitHub Support 或重建仓库
+- [!] 仍需人工加固：SSH `root/root`、面板无鉴权（`Q07`）、`9090/7893/8787` 未按 LAN 段限流——详见 `SECURITY.md`「建议加固」
 
 ## 7. 遗留限制
 

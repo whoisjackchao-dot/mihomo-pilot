@@ -44,3 +44,16 @@ jobs:
           curl -fsS http://127.0.0.1:8787/metrics | head -n 5
           docker logs pilot-smoke
           docker rm -f pilot-smoke
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # 必须全历史：扫描器要读每个提交
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan credentials and privacy leaks
+        # 已知泄露值不在仓库里：CI 中没有 .secret-blocklist，通用规则照样生效
+        run: python tools/secret_scan.py --repo . --include-history --tracked-only

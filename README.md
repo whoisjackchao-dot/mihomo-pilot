@@ -104,6 +104,9 @@ python -m mihomo_pilot -c config.yaml --once    # 只跑一轮，便于调试
 | `collect_cycles.py` | 定时抓 `/api/status` 落盘，用于 G2/G4 判读 |
 | `show_status.py` | 把状态 JSON 打印成组/决策/历史摘要 |
 | `jitter_replay.py` | G3：用真实测量快照回放 ±30%/±50% 抖动，统计切换与误切 |
+| `jitter_proxy.py` | G3 真机注入：链式代理给每个探测请求叠加 0–54ms 随机延迟 |
+| `g3_live.py` | G3 真机实验：先跑基线真值，再注入噪声跑 20 轮，统计误切（`--jitter/--baseline-rounds`） |
+| `secret_scan.py` | 凭据/隐私扫描：工作区、全部 Git 历史、远端镜像三档规则，命中即非零退出（CI 用 `--tracked-only`） |
 | `fake_controller.py` | G9：故障注入代理，让 `PUT /proxies` 按需失败（`put500` / `putfail2`） |
 | `soak.sh` | 长稳采样（在路由器上由 cron 调用） |
 
@@ -123,6 +126,13 @@ rm -rf /root/mihomo-pilot        # 再删配置与 soak.log
 
 实测（2026-12-05）：`down --rmi local` → `up -d --build` 全流程通过，重建出来的镜像 ID 与首次构建**完全相同**，39 秒内恢复 `healthy` 并跑完第一轮。
 
+## 安全
+
+- 威胁模型、2026-12-05 的凭据泄露事件与处置、加固建议：见 [`SECURITY.md`](SECURITY.md)。
+- 提交前扫描：`git config core.hooksPath .githooks`（命中 `secret` 直接拦下）；CI 另有 `secrets` job 扫全历史。
+- 轮换控制器口令时注意：它由 OpenClash 的 uci 决定（`openclash.config.dashboard_password`、
+  `openclash.@authentication[0].password`），**改 yaml 会在重启时被覆盖**。
+
 ## 已知限制
 
 - 只支持 mihomo / Clash.Meta 的 API；老 Clash Premium 没有 `/proxies/{name}/delay`。
@@ -130,11 +140,11 @@ rm -rf /root/mihomo-pilot        # 再删配置与 soak.log
 - 端到端探测本身也占带宽（每节点每轮 `samples` 个小请求），别把 `samples` 调到 10 以上。
 - 只按一个探测 URL 排序：单站点质量不等于全局质量，建议配成你最在意的那个站点。
 - **测量期会短暂钉住组**：每个候选节点会被临时设为组目标再测完整 TLS，测量完还原。约 10–13% 的周期时间里，新建连接可能落到候选节点（已建立的连接不受影响）。用 `top_n` / `samples` / `interval_s` 控制暴露面。
-- **真机抖动注入未做**（`G3` 仅回放）：`tools/jitter_replay.py` 用真实测量快照回放 ±30%/±50% 抖动，30 轮里 0 误切；但没有在真实链路上注入过抖动。
+- **抖动注入是单侧的**（`G3` 已做真机注入）：`tools/jitter_proxy.py` 叠加 `180ms × U(−0.3,+0.3)` 并截断负值，等价于「偶发延迟尖刺」；20 轮注入 0 误切，但没有模拟「节点突然变快」或丢包形态。
 - **还原重试仍可能失败**（`B12`）：测量结束把组还原回去时最多重试 3 次；仍失败则组会停在候选节点，面板显示"还原失败"横幅，靠下一轮纠正。
 - **开机自启未验证**（`B03`）：容器 `restart: unless-stopped`，但没做过路由器重启验证。
 - **未做 24h soak**（`B06`）：内存数据来自约 20 分钟样本。
-- 验收结论见 `docs/09-acceptance.md`：`G9` 已做真机写失败注入并通过；`G3` 只有回放证据；其余门槛通过。
+- 验收结论见 `docs/09-acceptance.md`：`G9`（写失败注入）与 `G3`（抖动注入）都有真机证据；`B03` 重启自启未验证、`B06` 长稳样本还不够长。
 
 ## 许可
 

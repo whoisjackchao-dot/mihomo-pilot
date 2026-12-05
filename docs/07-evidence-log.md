@@ -117,3 +117,24 @@
 - 2026-12-05 09:45 `G9` 从"仅单测"升为"真机注入通过"（E21/E22），同时把还原写改为重试 3 次 + `Round.restore_errors`，`B11` 关闭、新增 `B12`（重试仍失败时组会停在候选节点）。
 - 2026-12-05 09:45 `G3` 从"未执行"改为"部分通过（回放证据）"，`B10` 措辞改为"无真机抖动注入手段"。
 - 2026-12-05 09:52 教训：G9 首次实验探测地址误写成 `127.0.0.1:7893`（Windows 无此端口），样本全失败被误读为"写失败导致测量失败"；改为 `192.168.31.138:7893` 才拿到干净证据。
+
+## 安全事件证据（2026-12-05 10:00–10:12）
+
+| 编号 | 主张 | 获取方式 | 级别 |
+| --- | --- | --- | --- |
+| E27 | 旧提交（含明文凭据）在重写历史后仍可被 GitHub API 取回 | `GET /repos/.../commits/18a226bbf88a...` → HTTP 200；`raw.githubusercontent.com/.../18a226b/PUBLISH.md` 可取回且两行明文含凭据值；更早的 `859024b`/`af08ca8`/`ecaed9b`/`8ba1caa` → HTTP 422 | 实测 |
+| E28 | 仓库（工作区已跟踪文件 + 全历史 + 公开镜像）已无明文凭据 | `python tools/secret_scan.py --repo . --include-history --tracked-only` → secret 0；`--mirror https://github.com/whoisjackchao-dot/mihomo-pilot.git` → 3 个提交、123 个 blob、secret 0 | 实测 |
+| E29 | 凭据已轮换且旧值失效 | 改 uci `openclash.config.dashboard_password` 与 `openclash.@authentication[0].password` 后重启：新 secret → 200，旧 → 401；新口令 → 204，旧 → 403；yaml 与 uci 一致；容器重建后 `state ok`、经网关 google 204/231ms | 实测 |
+
+- 2026-12-05 10:07 教训：直接改 `/etc/openclash/*.yaml` 的 `secret`/`authentication` 无效——OpenClash 重启会按 uci 重新生成整个 config。轮换必须改 uci 再重启。
+- 2026-12-05 10:09 教训：`Invoke-WebRequest` 在此环境对 404/422 会抛异常且拿不到状态码，判断可用性要用 Python `urllib` 并显式区分 `HTTPError`。
+
+## G3 真机抖动注入证据（2026-12-05 10:03–10:06）
+
+| 编号 | 主张 | 获取方式 | 级别 |
+| --- | --- | --- | --- |
+| E30 | 探测噪声 ±30% 时策略不误切 | 暂停生产容器后跑 `tools/g3_live.py --baseline-rounds 6 --jitter-rounds 20`：阶段 A 拿到基线真值（香港家庭宽带-02 184.2、家庭宽带-01 201.6、日本 350–374、台湾 262–3354ms 抖动大）；阶段 B 经 `tools/jitter_proxy.py` 注入 112 个请求（均值 13ms、上限 54ms），20 轮全部 `hold`（`current_is_best` / `below_margin` / `awaiting_confirmation`，确认从未凑满 2 次），**切换 0 次、误切 0 次** | 实测（真机注入） |
+
+- 注入形态：`delay = 180ms × U(−0.3, +0.3)`，负值截断为 0 → 实际是"单侧延迟尖刺"（0–54ms），比对称噪声更接近真实网络的偶发重传。
+- 2026-12-05 10:00 教训：**两个引擎同时钉住同一个组会互相污染测量**（生产容器在跑时，另一个引擎读到 `now=台湾` 且 `current_e2e_ms=3354.9`，纯属两边抢着钉住/还原）；做真机实验前先 `docker stop mihomo-pilot`，结束后 `docker start`。
+- 实验期间的生产中断：10:03–10:06 约 3 分钟（容器停），恢复后 `state ok`、三组均 `SSR-02` 182ms。
