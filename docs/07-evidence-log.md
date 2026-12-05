@@ -138,3 +138,11 @@
 - 注入形态：`delay = 180ms × U(−0.3, +0.3)`，负值截断为 0 → 实际是"单侧延迟尖刺"（0–54ms），比对称噪声更接近真实网络的偶发重传。
 - 2026-12-05 10:00 教训：**两个引擎同时钉住同一个组会互相污染测量**（生产容器在跑时，另一个引擎读到 `now=台湾` 且 `current_e2e_ms=3354.9`，纯属两边抢着钉住/还原）；做真机实验前先 `docker stop mihomo-pilot`，结束后 `docker start`。
 - 实验期间的生产中断：10:03–10:06 约 3 分钟（容器停），恢复后 `state ok`、三组均 `SSR-02` 182ms。
+
+## 交付后证据（B03 与 9.5h 稳定性）
+
+| 编号 | 日期 | 结论 | 证据等级 | 记录 |
+| --- | --- | --- | --- | --- |
+| `E31` | 2026-12-05 | `B03` 通过：10:48 真机重启 `192.168.31.138`，up 1 min 时 dockerd/cron/openclash 自启，容器 `Up About a minute (healthy)`、`restarts=0`，pilot 自动重连 controller v1.19.33 并开始收敛（`hold/awaiting_confirmation`），经网关 google 204/281ms | 实测 | 重启前后 `docker ps`/`/etc/rc.d/`/`/healthz` 快照 |
+| `E32` | 2026-12-05 | 9.5h 稳定性：6 次三组同步切换（0.67 次/h，G8≤6），全部 `confirmed_better`/`applied`、改善 55–737ms、无震荡、`restore_errors=[]`、state 全程 ok；内存 43→71MiB 趋稳 | 实测 | `/api/status` history 与 switch_counts（6+6+6） |
+| `E33` | 2026-12-05 | 踩坑：Windows 打 tar 覆盖 `tools/` 丢执行位，cron 每 10 分钟 `Permission denied` 静默失败（soak.log 停更，`logread` cron.err 暴露）；`chmod +x` 后恢复，README 已补升级注意 | 实测 | logread + soak.log 时间戳 |

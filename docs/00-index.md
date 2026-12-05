@@ -26,8 +26,8 @@
 
 ## 待办（按优先级）
 
-1. `B03` 路由器重启后容器是否自启（未验证；重启会影响全屋网络，需用户点头）。
-2. `B06` 24h soak（`tools/soak.sh` 已装，数据积累中）。
+1. ~~`B03`~~ **已通过（2026-12-05 10:48 真机重启）**：dockerd/cron/容器均自启，pilot 自动重连并收敛，见 `07-evidence-log.md` `E31`。
+2. `B06` 24h soak（已积累 10h：内存 43→71MiB 趋稳；注意升级后要重 `chmod +x tools/soak.sh`，Windows 打 tar 丢执行位会导致 cron 静默失败）。
 3. `B03` 之外的安全加固：SSH `root/root` 改强口令/密钥、`8787` 面板鉴权（`Q07`）、`9090/7893/8787` 防火墙限 LAN 段（见 `SECURITY.md`）。
 4. `B12` 还原重试仍失败时组会停在候选节点（已有面板提示，无自动二次纠正）。
 5. `Q07` 面板鉴权、`Q09` 探测 URL 长期是否以 google 为准。
@@ -43,7 +43,7 @@
 | `contracts/` | 契约冻结 |
 | `05-plan.md` | 里程碑 `M1`–`M4`、DoR、外部授权表 |
 | `06-test-matrix.md` | 55 条用例与需求追踪矩阵 |
-| `07-evidence-log.md` | `T/C/H/D` 证据 `E01`–`E29` |
+| `07-evidence-log.md` | `T/C/H/D` 证据 `E01`–`E31` |
 | `08-readiness.md` | 开发就绪核查 |
 | `09-acceptance.md` | 逐条验收与未执行项 |
 | `10-delivery.md` | 交付清单 |
