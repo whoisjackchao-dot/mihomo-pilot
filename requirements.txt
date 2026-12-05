@@ -3,3 +3,6 @@ fastapi>=0.115,<0.120
 uvicorn>=0.30,<0.40
 httpx>=0.27,<0.29
 PyYAML>=6.0,<7.0
+
+# 测试依赖：CI 的 test job 也用这一份装
+pytest>=8.0,<10.0
