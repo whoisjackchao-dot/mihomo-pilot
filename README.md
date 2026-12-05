@@ -94,6 +94,7 @@ python -m mihomo_pilot -c config.yaml --once    # 只跑一轮，便于调试
 - 容器重启后策略状态（冷却、切换次数）清零，最多可能导致一次多余切换。
 - Prometheus 指标都以 `mihomo_pilot_` 开头，`/metrics` 是唯一推荐的采集入口。
 - 长稳性采样：`tools/soak.sh` 每 10 分钟往 `/root/mihomo-pilot/soak.log` 追加一行内存/健康状态（cron 已装好）；跑够 24h 后 `tail -20 soak.log` 就是 soak 数据。
+  升级注意：在 Windows 上打 tar 包会丢执行位，覆盖 tools/ 后要重新 `chmod +x /root/mihomo-pilot/tools/soak.sh`，否则 cron 每 10 分钟静默失败（实测踩坑：soak.log 停在旧时间戳，logread 里每 10 分钟一条 cron.err）。
 
 ### 验证工具（`tools/`，都在开发机上跑，不参与容器运行）
 
