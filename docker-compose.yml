@@ -1,0 +1,24 @@
+# 部署在 mihomo 所在的主机上（本项目默认目标：iStoreOS 24.10 x86_64）。
+#
+# 使用 host 网络是刻意的选择（docs/contracts/M1-config.md）：
+#   * 控制器与代理端口都只监听在本机，host 网络可以直接用 127.0.0.1；
+#   * bridge 网络下的 DNS / fake-ip 行为未验证（缺口 B05），不把它带进部署路径。
+services:
+  mihomo-pilot:
+    build:
+      context: .
+    image: mihomo-pilot:0.1.0
+    container_name: mihomo-pilot
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MIHOMO_PILOT_CONFIG: /app/config.yaml
+      # 日志时间与宿主一致，排障时不用心算时区
+      TZ: Asia/Shanghai
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

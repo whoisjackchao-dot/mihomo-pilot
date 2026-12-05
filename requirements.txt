@@ -1,0 +1,5 @@
+# 镜像内安装的运行时依赖。版本区间刻意收紧：pydantic 的 musllinux wheel 在小版本内可用。
+fastapi>=0.115,<0.120
+uvicorn>=0.30,<0.40
+httpx>=0.27,<0.29
+PyYAML>=6.0,<7.0

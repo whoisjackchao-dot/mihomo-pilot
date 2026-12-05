@@ -1,0 +1,119 @@
+# 证据日志
+
+本文件只记录**做过的动作与实测结果**，不写结论性承诺。证据级别见 `02-requirements.md`。
+
+## 目录组织
+
+- `evidence/`（未提交仓库）：`--once` 的 JSON 输出、stderr 日志、`ttfb.py` 输出
+- 本文件：E 表（环境/实验编号）+ 执行记录（带时间戳）
+- 时间统一 `Asia/Shanghai`，机器时钟为准
+
+## T 类故事证据
+
+| 编号 | 故事 | 类型 | 命令/位置 | 结果 | 级别 |
+| --- | --- | --- | --- | --- | --- |
+| T01 | R01 部署 | 手工 | `docker compose up -d --build` on .138 | 见执行记录 2026-12-05 09:2x | H |
+| T02 | R02 探测 | 手工 | `python -m mihomo_pilot --once` | 11–13 节点测到 TLS 端到端值 | H |
+| T03 | R03 切换 | 手工 | `--once` + `/connections` | 见 C06 | H |
+
+## C/H/D 证据（叠层分别填写）
+
+### C 类（源码/接口契约）
+
+| 编号 | 主张 | 依据 | 级别 |
+| --- | --- | --- | --- |
+| C01 | mihomo 资源类型名是 `Vmess`/`Vless`/`Wireguard`（非文档写法） | `/proxies` 实测 + 修复前测试失败 | 源码/实测 |
+| C02 | fake-ip 下 `198.18.0.8:443` 由 mihomo 吃下，客户端 DNS 指向 .138 即可 | 直连 200 实测 | 实测 |
+| C03 | 组被指向组时（`Google → 自动选择`）必须解析到具体节点才能比较 | `test_group_entries_are_reported` | 测试 |
+| C04 | 写组只接受 `PUT /proxies/{group}` + `{"name": node}`，返回 204 | 假控制器契约测试 + 真机 204 | 测试/实测 |
+| C05 | `authentication:` 段对 `port`/`socks-port`/`mixed-port` 全部生效，缺凭据 407 | 真机 407/204 对照 | 实测 |
+| C06 | 已建立连接不随切组迁移；只有新连接走新节点 | 切换后 `/connections` 仍显示旧节点，新 `ttfb.py` 采样变快 | 实测 |
+
+### H 类（真实环境实测）
+
+| 编号 | 实验 | 方法 | 结果 | 级别 |
+| --- | --- | --- | --- | --- |
+| E01 | Docker 可用性 | `docker info` | 27.3.1 / overlay2 / extfs | 实测 |
+| E02 | 镜像拉取 | `docker pull alpine:3.20` | 成功 7.81MB，registry 直连 401@0.77s | 实测 |
+| E03 | 磁盘余量 | `df -h` | `/overlay` 1.9G，可用 1.3G | 实测 |
+| E04 | 控制器可达 | `GET /version` | v1.19.33（with_gvisor） | 实测 |
+| E05 | 探测端口 | `curl -x 127.0.0.1:7893` 带/不带凭据 | 204 / 407 | 实测 |
+| E06 | 50 节点 API 延迟扫描 | `monitor.py sweep` | US-BGP-12 38ms … US【优化】197ms | 实测 |
+| E07 | 端到端横评（旧脚本，HTTP 204） | `bench.py` | HK-家庭宽带-02 181ms / US 810ms | 实测 |
+| E08 | 初筛偏差 | 首版 `top_n=4` 按 API 延迟取前四 | 候选全是美国节点（414–622ms），香港节点根本没进复测 | 实测 |
+| E09 | 分区保底修复 | `shortlist(per_region=2, top_n=10)` 后重跑 | 测到 11 节点，HK 104.8ms 首次出现 | 实测 |
+| E10 | 明文 204 的度量失真 | 同一节点、同一时段：`http://gstatic` 177ms vs `https://google` 429ms | 明文只花 1 RTT，判不出 TLS 慢的节点 | 实测 |
+| E11 | TLS 拆解 | `curl -w tls=%{time_appconnect}` | google 620ms / gstatic 133ms / wikipedia 458ms / github 453ms | 实测 |
+| E12 | 真实收益 | 切换前 Windows→google 中位 815–930ms；切到 HK-BGP-SSR-02 后 201ms | 4.5× 改善，见 C/H 记录 | 实测 |
+| E13 | 假节点 | `/proxies` 里混有 `Expire:`/`Sync:`/`Traffic:`/`官网` 条目 | 已加入默认 exclude | 实测 |
+
+### D 类（文档/官方）
+
+| 编号 | 主张 | 来源 | 级别 |
+| --- | --- | --- | --- |
+| D01 | mihomo external-controller 支持 `GET /proxies`、`GET /proxies/{name}/delay`、`PUT /proxies/{name}` | mihomo RESTful API 文档 | 官方文档 |
+| D02 | Docker `network_mode: host` 在 Linux 上让容器共享宿主网络栈 | Docker 文档 | 官方文档 |
+
+## 执行记录
+
+| 时间 | 命令 | 结果 | 备注 |
+| --- | --- | --- | --- |
+| 2026-12-05 08:56 | `python -m mihomo_pilot --once`（HTTP 204 探测，top_n=4） | 9.3s，5 节点，`awaiting_confirmation`，改善 189ms | E08 发现点 |
+| 2026-12-05 08:57 | 同上 + `per_region=2, top_n=10` | 10.2s，11 节点，best=HK-BGP-01 104.8ms | E09 |
+| 2026-12-05 08:58 | `config.live-test.yaml --once`（真实写入） | 切 `美国-BGP-05【优化】`→`香港-BGP-04`，Windows 中位 815ms（未改善） | 引出 E10 |
+| 2026-12-05 08:59 | `curl -w tls=…` 逐站点拆解 | gstatic 133ms / google 620ms / wiki 458ms | E11 |
+| 2026-12-05 09:00 | 探测 URL 换成 `https://www.google.com/generate_204` 重跑 | 13 节点，HK-家庭宽带-01 179.8ms，BGP-04 429ms | 排序变了，说明明文探测不可信 |
+| 2026-12-05 09:01 | `config.google-live.yaml --once`（真实写入） | 切到 `香港-BGP-SSR-02` 182.6ms；Windows 中位 **201ms** | E12 |
+| 2026-12-05 09:0x | `python -m pytest` | 52 passed | 与 `06-test-matrix.md` 对应 |
+
+## 状态变更记录（追加）
+
+- 2026-12-05 09:01 默认探测 URL 从 `http://gstatic` 改为 `https://google`（原因 E10/E11），属需求 R11 的口径收紧，已回写 `02-requirements.md` 与 `config.example.yaml`。
+- 2026-12-05 09:01 候选初筛从"纯 API 延迟前 N"改为"按地区保底 + 总上限"（原因 E08/E09），新增 `probe.per_region`，已回写配置示例与 ADR-003。
+
+## 验收期证据（2026-12-05 09:07–09:23，用于 `09-acceptance.md`）
+
+| 编号 | 主张 | 获取方式 | 级别 |
+| --- | --- | --- | --- |
+| E14 | 程序能自行把 `YouTube`/`全球代理` 从 676.7ms 的美国节点切到 178.1ms 的香港节点，并记录六字段历史 | 容器 `/api/status`（09:10:21，`result=applied`，`improvement_ms=498.6`） | 实测 |
+| E15 | 控制器不可达时降级不写、可自愈 | 用 `nft insert rule inet fw4 input iif "lo" tcp dport 9090 drop` 阻断：第 7 轮 `controller_ok=false`、8.1s、`controller_up=0`；解除后 `controller_up=1`、三组均 175.3ms | 实测 |
+| E16 | 写边界成立 | 09:14:47 与 09:23:26 两次 `/proxies` 快照，15 个非托管组 0 变化 | 实测 |
+| E17 | `dry_run=true` 仍会因测量而 `PUT`（7 次），只是决策记为 `dry_run` | 容器内 `MIHOMO_PILOT_DRY_RUN=1 python -m mihomo_pilot --once`，`grep -c "PUT "` = 7，`history[0].result == "dry_run"` | 实测 |
+
+| 时间 | 命令 | 结果 | 备注 |
+| --- | --- | --- | --- |
+| 2026-12-05 09:14 | `python tools/collect_cycles.py --minutes 14` | 7 轮状态落盘 `D:\DSH\tmp\cycles\` | 供 `G2` 判读 |
+| 2026-12-05 09:19 | `nft insert rule inet fw4 input iif "lo" tcp dport 9090 drop` | 注入成功，`host curl=000`、容器内 `wget` 超时 | **`iptables` 版本无效**（见 B09） |
+| 2026-12-05 09:23 | `python -m pytest` | 52 passed, 1 warning, 6.72s | 需先把 `TMP` 指向工作区 |
+
+## 状态变更记录（验收期）
+
+- 2026-12-05 09:23 `R08` 从"不发出写请求"修订为"不发出**策略切换**写请求"：实测干跑仍有 7 次测量钉住 `PUT`（E17）。同步修改 `contracts/M1-config.md` 的 `dry_run` 行、`ADR-004` 的代价一节、`09-acceptance.md` 的 `G1` 判定。
+- 2026-12-05 09:23 新增教训：iStoreOS 24.10 的实际防火墙是 nftables（fw4），`iptables -S` 能看到规则但**不生效**；做网络注入必须用 `nft`。
+
+## 交付期证据（2026-12-05 09:26–09:29）
+
+| 编号 | 主张 | 获取方式 | 级别 |
+| --- | --- | --- | --- |
+| E18 | 卸载与从源码重装可行，且重建镜像可复现（ID 相同） | .138 上 `docker compose down --rmi local` → `up -d --build`：容器与镜像均删除后重建，39s 内 `healthy`、首轮 `controller_ok=true`、重建 ID `sha256:ba583232…` 与首次一致 | 实测 |
+| E19 | 开机自启具备静态条件 | `/etc/rc.d/S99dockerd -> ../init.d/dockerd`、`S50cron -> ../init.d/cron` 均存在；容器 `RestartPolicy=unless-stopped` | 实测（静态） |
+| E20 | 长稳采样已在跑 | `tools/soak.sh` 经 cron 每 10 分钟写 `/root/mihomo-pilot/soak.log`，首行 `2026-12-05 09:26:54 | 42.98MiB / 3.679GiB 0.35% | healthz=200` | 实测 |
+
+> `E19` 只证明"重启后应该会自启"，**没有真的重启过路由器**；`B03` 仍记为未动态验证。
+
+## 打磨期证据（2026-12-05 09:40–09:52，G9/G3 与发布）
+
+| 编号 | 主张 | 获取方式 | 级别 |
+| --- | --- | --- | --- |
+| E21 | 全部 `PUT` 失败时应用不写组、不记历史 | `tools/fake_controller.py --mode put500` + 应用指向注入代理：每轮 5 次注入、样本全 `failures=1`、`decision=hold/no_measurement`、`history` 空、路由器 `Google` 仍 `SSR-02` | 实测 |
+| E22 | 钉住成功但还原失败时，组被留在候选节点且现在会报错 | `--mode putfail2`：`put_forwarded=2`、`put_injected=5`、`round.restore_errors` 一条（"已重试 3 次"）、真机组停在 `SSR-03`、`history` 空 → 修复前这种失败只进日志 | 实测（发现缺陷） |
+| E23 | 还原失败在面板与 `/api/status` 均可见 | 面板 HTML 含 `restore_errors` 与"还原失败"；`test_panel_surfaces_restore_errors` | 实测 + 单测 |
+| E24 | ±30% 抖动回放不误切 | `tools/jitter_replay.py`：4 节点基线 30 轮 ×（seed 7 / 2026 / ±50%）均 0 次切换；2 节点基线各 1 次切换 0 误切 | 模型回放（非真机注入） |
+| E25 | 代码已发布到 GitHub 且远端与本地一致 | `git push` `b5cff42..18a226b HEAD -> main`，`ls-tree` 远端 61 个文件，`merge-base == 18a226b` | 实测 |
+| E26 | 带还原重试与面板横幅的镜像已在生产运行 | 重新打包上传 → `docker compose up -d --build` → `Up 8 seconds (healthy)`；50s 后 `/api/status` 有 `restore_errors` 键且为空、三组 `hold below_margin` | 实测 |
+
+## 状态变更记录（打磨期）
+
+- 2026-12-05 09:45 `G9` 从"仅单测"升为"真机注入通过"（E21/E22），同时把还原写改为重试 3 次 + `Round.restore_errors`，`B11` 关闭、新增 `B12`（重试仍失败时组会停在候选节点）。
+- 2026-12-05 09:45 `G3` 从"未执行"改为"部分通过（回放证据）"，`B10` 措辞改为"无真机抖动注入手段"。
+- 2026-12-05 09:52 教训：G9 首次实验探测地址误写成 `127.0.0.1:7893`（Windows 无此端口），样本全失败被误读为"写失败导致测量失败"；改为 `192.168.31.138:7893` 才拿到干净证据。

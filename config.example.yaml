@@ -1,0 +1,56 @@
+# mihomo-pilot 配置示例
+# 全部键都可省略；省略时使用程序内默认值。未知键会导致启动失败（避免拼写错误静默生效）。
+
+controller:
+  url: "http://127.0.0.1:9090"      # mihomo external-controller
+  secret: ""                        # external-controller 的 secret
+  timeout_s: 5
+
+proxy:
+  # 端到端探测走这个代理端口（mixed-port 或 http port）
+  url: "http://127.0.0.1:7893"
+  username: ""                      # 若配置了 authentication，这里必须填
+  password: ""
+
+# 只对这些组执行切换；其它组一律不碰
+groups:
+  - Google
+  - YouTube
+  - 全球代理
+
+candidates:
+  include: []                       # 正则白名单，空表示全部
+  exclude:                          # 正则黑名单
+    - "DIRECT"
+    - "REJECT"
+    - "PASS"
+    - "COMPATIBLE"
+    # 机场常把"订阅信息"做成假节点，切过去等于断网
+    - "^Expire:"
+    - "^Sync:"
+    - "^Traffic:"
+    - "官网"
+
+policy:
+  margin_ms: 40                     # 端到端中位差值需超过它才考虑切换
+  confirmations: 2                  # 连续几轮认定同一目标才切
+  cooldown_s: 300                   # 同一组两次切换的最小间隔
+  max_switch_per_hour: 6            # 每小时切换上限
+
+probe:
+  # 必须是 HTTPS：明文 204 只花 1 个 RTT，测不出 TLS 握手慢的节点
+  url: "https://www.google.com/generate_204"
+  samples: 3                        # 每节点采样次数，取中位数
+  timeout_s: 5
+  top_n: 10                         # API 延迟初筛后进入端到端复测的总数上限
+  per_region: 2                     # 每个地区最多保留几个（避免初筛被单一地区垄断）
+  max_concurrency: 6
+
+server:
+  host: "0.0.0.0"
+  port: 8787
+
+interval_s: 60
+dry_run: true                       # 首次部署请保持 true，观察一轮后再改 false
+log_level: INFO
+

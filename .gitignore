@@ -1,0 +1,17 @@
+# 本地配置与证据，不进仓库
+config*.yaml
+!config.example.yaml
+.pydeps/
+.tmpdl/
+evidence/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.venv/

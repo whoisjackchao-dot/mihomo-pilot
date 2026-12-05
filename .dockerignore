@@ -1,0 +1,13 @@
+.git
+.github
+.pydeps
+.pytest_cache
+__pycache__
+**/__pycache__
+tests
+docs
+tools
+evidence
+config*.yaml
+*.md
+.DS_Store
