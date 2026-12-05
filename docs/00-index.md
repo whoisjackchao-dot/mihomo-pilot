@@ -6,7 +6,7 @@
 
 | 字段 | 值 |
 | --- | --- |
-| 版本 | `v0.1.0`（已发布：<https://github.com/whoisjackchao-dot/mihomo-pilot>，提交 `18a226b`） |
+| 版本 | `v0.1.0`（已发布：<https://github.com/whoisjackchao-dot/mihomo-pilot>，tag `v0.1.0`） |
 | 阶段 | 阶段 5 交付完成；`M4` 已发布（`PUBLISH.md` 记录所用流程） |
 | 运行中 | `192.168.31.138` 上 Docker 容器 `mihomo-pilot`（host 网络，`restart: unless-stopped`，`dry_run: false`，周期 120s，含还原重试与面板横幅） |
 | 面板 | `http://192.168.31.138:8787/`、`/api/status`、`/metrics`、`/healthz` |
@@ -52,7 +52,7 @@
 
 ## 交接
 
-- **完成**：阶段 0–5 文档、`M1` 契约、`M2` 实现（55 测试）、`M3` 真机验收（含自动切换、`nft` 故障注入、`G9` 写失败注入、写边界快照）、容器部署于 `.138`、`M4` 发布到 GitHub（`18a226b`）。
+- **完成**：阶段 0–5 文档、`M1` 契约、`M2` 实现（55 测试）、`M3` 真机验收（含自动切换、`nft` 故障注入、`G9` 写失败注入、写边界快照）、容器部署于 `.138`、`M4` 发布到 GitHub（tag `v0.1.0`，单发布提交）。
 - **关键事实**：目标机 mihomo v1.19.33，controller `127.0.0.1:9090` secret `<CONTROLLER_SECRET>`，代理口 `7893` 需 Basic 认证（yaml `authentication:` 全局生效）；路由器上**没有 python3**，解析 JSON 要在 Windows 侧做；远端仓库 <https://github.com/whoisjackchao-dot/mihomo-pilot>，推送凭据存于 Windows 凭据管理器（`LegacyGeneric:target=git:https://github.com`），**不要写进 `.git/config`**。
 - **不要重复询问**：Python+FastAPI、三组托管、延迟初筛+端到端复测、只读面板+metrics、允许真实写、`mihomo-pilot`+MIT、Docker host 网络、不改 yaml。
 - **已知不可信**：客户端跨 2.4GHz Wi-Fi 的延迟不代表容器内基线；API 延迟不代表体感；吞吐不可比（`B01`）；`iptables` 在 iStoreOS 24.10 上不生效，注入要用 `nft`（`B09`）。

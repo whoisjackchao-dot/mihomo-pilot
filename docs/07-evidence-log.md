@@ -109,7 +109,7 @@
 | E22 | 钉住成功但还原失败时，组被留在候选节点且现在会报错 | `--mode putfail2`：`put_forwarded=2`、`put_injected=5`、`round.restore_errors` 一条（"已重试 3 次"）、真机组停在 `SSR-03`、`history` 空 → 修复前这种失败只进日志 | 实测（发现缺陷） |
 | E23 | 还原失败在面板与 `/api/status` 均可见 | 面板 HTML 含 `restore_errors` 与"还原失败"；`test_panel_surfaces_restore_errors` | 实测 + 单测 |
 | E24 | ±30% 抖动回放不误切 | `tools/jitter_replay.py`：4 节点基线 30 轮 ×（seed 7 / 2026 / ±50%）均 0 次切换；2 节点基线各 1 次切换 0 误切 | 模型回放（非真机注入） |
-| E25 | 代码已发布到 GitHub 且远端与本地一致 | `git push` `b5cff42..18a226b HEAD -> main`，`ls-tree` 远端 61 个文件，`merge-base == 18a226b` | 实测 |
+| E25 | 代码已发布到 GitHub 且远端与本地一致 | `git push` `b5cff42..b4baad0 HEAD -> main`，`ls-tree` 远端 61 个文件，`merge-base == b4baad0` | 实测 |
 | E26 | 带还原重试与面板横幅的镜像已在生产运行 | 重新打包上传 → `docker compose up -d --build` → `Up 8 seconds (healthy)`；50s 后 `/api/status` 有 `restore_errors` 键且为空、三组 `hold below_margin` | 实测 |
 
 ## 状态变更记录（打磨期）

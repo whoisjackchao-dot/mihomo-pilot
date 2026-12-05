@@ -9,7 +9,7 @@
 | M1 | 契约冻结（配置契约、控制器契约、写入边界） | 已完成（2026-12-05） |
 | M2 | 核心实现：候选筛选 / 探测 / 策略 / 引擎 / 面板 / 指标 | 已完成（55 测试通过） |
 | M3 | 真机验证：构建镜像、部署到 .138、真实切换、门槛判定 | 已完成（`09-acceptance.md`：8 通过 / `G3` 仅回放） |
-| M4 | 开源发布：README / LICENSE / CI / 首次提交 / 推送 | 已完成：2026-12-05 推送到 <https://github.com/whoisjackchao-dot/mihomo-pilot>，`main` = `18a226b`（未打 tag、未发 Release） |
+| M4 | 开源发布：README / LICENSE / CI / 首次提交 / 推送 | 已完成：2026-12-05 推送到 <https://github.com/whoisjackchao-dot/mihomo-pilot>，`main` + tag `v0.1.0`（未发 GitHub Release） |
 
 ## 2. 里程碑卡片
 
