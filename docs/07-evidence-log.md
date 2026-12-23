@@ -146,3 +146,15 @@
 | `E31` | 2026-12-05 | `B03` 通过：10:48 真机重启 `192.168.31.138`，up 1 min 时 dockerd/cron/openclash 自启，容器 `Up About a minute (healthy)`、`restarts=0`，pilot 自动重连 controller v1.19.33 并开始收敛（`hold/awaiting_confirmation`），经网关 google 204/281ms | 实测 | 重启前后 `docker ps`/`/etc/rc.d/`/`/healthz` 快照 |
 | `E32` | 2026-12-05 | 9.5h 稳定性：6 次三组同步切换（0.67 次/h，G8≤6），全部 `confirmed_better`/`applied`、改善 55–737ms、无震荡、`restore_errors=[]`、state 全程 ok；内存 43→71MiB 趋稳 | 实测 | `/api/status` history 与 switch_counts（6+6+6） |
 | `E33` | 2026-12-05 | 踩坑：Windows 打 tar 覆盖 `tools/` 丢执行位，cron 每 10 分钟 `Permission denied` 静默失败（soak.log 停更，`logread` cron.err 暴露）；`chmod +x` 后恢复，README 已补升级注意 | 实测 | logread + soak.log 时间戳 |
+
+## 订阅刷新改名事故与修复（2026-12-23）
+
+| 编号 | 日期 | 结论 | 证据等级 | 记录 |
+| --- | --- | --- | --- | --- |
+| `E34` | 2026-12-23 | 订阅 sync 2026-12-20 13:29:01 后组被改名：`Google`/`YouTube`/`全球代理` 不复存在，新拓扑 `🔰国外流量`(Selector)→`♻️自动选择`(URLTest)/`🔯故障转移`，`🎬ai`/`🎬国外媒体`/`⚓️其他流量`→`🔰国外流量`；pilot 的 `groups` 仍是旧名 → 每轮 `controller_error`（组不存在），策略不生效；**healthz 一直 200**，所以旧 soak 日志看不出故障 | 实测 | `docker logs` 的 `不存在`；`/api/status` `status: controller_error`；soak.log 1523 行 healthz 全 200 |
+| `E35` | 2026-12-23 08:24–08:27 | 临时修复：备份 `config.yaml.bak-20261223`，把 `groups` 改为 `["🔰国外流量"]` 重建容器；08:27:04 `SWITCH 🔰国外流量: 🇺🇸 Basic-美国-BGP-08 → 🇭🇰 Basic-香港-家庭宽带-02`（提升 476.8ms，applied），`status: ok` | 实测 | `/api/status` history、docker logs |
+| `E36` | 2026-12-23 | 规则发现：新增 `group_discovery: rule`（`discover_rule_groups` 取走代理规则链共同经过的最深 Selector，无公共项退回 Match 链末 Selector）；真机 `/rules`（1646 条）+ `/proxies` 快照上计算得 `['🔰国外流量']`；本地 **66 passed**（新增 11 条：discover 6 / config 3 / engine 2） | 实测（真机快照）+ T | `D:\DSH\tmp\rules.json`、`D:\DSH\tmp\px.json`；`07` 下方命令 |
+| `E37` | 2026-12-23 10:34 | 部署增量：config 改为 `groups: []` + `group_discovery: rule`；`docker compose up -d --build` 重建容器（镜像 `sha256:44fa15c5…`，69.3MB，healthy）。`/api/status`：`status: ok`、`groups: ["🔰国外流量"]`、`configured_groups: []`、`group_discovery: rule`、首轮 `controller_ok: true`、decision hold `current_is_best`（香港-家庭宽带-01，176.2ms）；soak 10:34:48 行出现 `healthz=200 | status=ok` | 实测 | `/api/status`、`docker ps`、`soak.log` |
+
+- 教训（2026-12-23）：应用"进程活着"的健康检查（healthz 200）不等于业务正常；soak 必须记录 `/api/status` 的 `status`。同因：订阅刷新会改 group 名，写死的 `groups` 会在刷新后静默失效——用 `group_discovery: rule` 从 `/rules` 自动发现。
+- 2026-12-23 本地验证命令：`python -m pytest -o addopts= -q` → `66 passed, 1 warning in 8.55s`；真机快照验证：`discover_rule_groups(json(px)['proxies'], json(rules)['rules']) == ['🔰国外流量']`。

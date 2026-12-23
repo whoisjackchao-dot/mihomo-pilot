@@ -65,6 +65,15 @@ class Controller:
     def connections(self) -> dict[str, Any]:
         return self._get("/connections")
 
+    def rules(self) -> list[dict[str, Any]]:
+        """The live rule table (read-only; used by rule-based group discovery)."""
+
+        data = self._get("/rules")
+        rules = data.get("rules")
+        if not isinstance(rules, list):
+            raise ControllerError("/rules 返回缺少 rules 字段")
+        return rules
+
     def delay(self, node: str, url: str, timeout_ms: int = 5000) -> float | None:
         """Server-side handshake latency in ms; ``None`` when the node failed."""
 

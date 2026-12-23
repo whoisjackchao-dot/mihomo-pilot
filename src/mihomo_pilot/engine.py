@@ -15,6 +15,7 @@ from typing import Any
 from .candidates import select_candidates, shortlist
 from .config import Config
 from .controller import Controller, ControllerError, ControllerUnreachable
+from .discover import discover_rule_groups
 from .models import Measurement, Round, SwitchRecord
 from .policy import Policy
 from .prober import Prober
@@ -63,6 +64,7 @@ class Engine:
         self._measurements: dict[str, Measurement] = {}
         self._controller_version = ""
         self._switch_counts: dict[str, int] = {}
+        self._managed_groups: tuple[str, ...] = tuple(cfg.groups)
         self._owner = threading.get_ident()
 
     # -- lifecycle ------------------------------------------------------
@@ -124,6 +126,21 @@ class Engine:
     def _evaluate(self, controller: Controller, prober: Prober, round_: Round, now: float) -> Round:
         cfg = self.cfg
         proxies = controller.proxies()
+        managed = list(cfg.groups)
+        if cfg.group_discovery == "rule":
+            try:
+                discovered = discover_rule_groups(proxies, controller.rules())
+            except ControllerError as exc:
+                # /rules 不可用时退回显式 groups；两者都没有会在下面直接报错。
+                log.warning("按规则发现分组失败，退回显式 groups: %s", exc)
+                discovered = []
+            for name in discovered:
+                if name not in managed:
+                    managed.append(name)
+            if discovered:
+                log.info("按规则发现托管组: %s", ", ".join(discovered))
+        with self._lock:
+            self._managed_groups = tuple(managed)
         candidates = select_candidates(proxies, cfg.candidates)
         if not candidates:
             raise ControllerError("没有匹配到任何候选节点，请检查 candidates 配置")
@@ -136,13 +153,15 @@ class Engine:
         ordered = sorted(candidates, key=lambda n: (delays.get(n) is None, delays.get(n) or 0.0))
 
         currents: dict[str, tuple[str | None, str | None]] = {}
-        for group in cfg.groups:
+        for group in managed:
             meta = proxies.get(group)
             if not isinstance(meta, dict):
                 round_.groups[group] = {"error": f"组 {group!r} 不存在"}
                 continue
             currents[group] = (meta.get("now"), resolve_node(proxies, meta.get("now")))
         if not currents:
+            if not managed:
+                raise ControllerError("没有任何可托管的组：groups 为空且规则发现无结果，拒绝继续")
             raise ControllerError("托管组全部不存在，拒绝继续")
 
         probe_group = next(iter(currents))
@@ -154,7 +173,9 @@ class Engine:
         probe_targets += shortlist(ordered, cfg.probe.per_region, cfg.probe.top_n)
         probe_targets = [n for i, n in enumerate(probe_targets) if n and n not in probe_targets[:i]]
 
-        measurements = self._measure(controller, prober, probe_group, probe_original, probe_targets, delays, round_)
+        measurements = self._measure(
+            controller, prober, probe_group, probe_original, probe_targets, delays, round_, managed
+        )
         ranked = sorted(
             [m for m in measurements.values() if m.measured],
             key=lambda m: m.e2e_ms or float("inf"),
@@ -175,7 +196,7 @@ class Engine:
                 "best_e2e_ms": round(ranked[0].e2e_ms, 1) if ranked and ranked[0].e2e_ms else None,
             }
             if decision.action == "switch" and decision.target:
-                entry.update(self._apply(controller, decision, now))
+                entry.update(self._apply(controller, decision, now, managed))
             round_.groups[group] = entry
 
         round_.groups["_measurements"] = {
@@ -208,12 +229,14 @@ class Engine:
         targets: list[str],
         delays: dict[str, float | None],
         round_: Round | None = None,
+        allowed_groups: tuple[str, ...] | list[str] | None = None,
     ) -> dict[str, Measurement]:
+        allowed = self.cfg.groups if allowed_groups is None else allowed_groups
         measurements: dict[str, Measurement] = {}
         try:
             for node in targets:
                 try:
-                    controller.switch(group, node, self.cfg.groups)
+                    controller.switch(group, node, allowed)
                 except ControllerError as exc:
                     log.warning("临时切到 %s 失败: %s", node, exc)
                     measurements[node] = Measurement(node=node, api_delay_ms=delays.get(node), failures=1)
@@ -231,7 +254,7 @@ class Engine:
                 # 所以必须重试，并且把最终失败显式记到 round 里让人看见（G9）。
                 for attempt in range(1, 4):
                     try:
-                        controller.switch(group, original, self.cfg.groups)
+                        controller.switch(group, original, allowed)
                         break
                     except ControllerError as exc:
                         if attempt == 3:
@@ -244,7 +267,14 @@ class Engine:
                             time.sleep(0.2)
         return measurements
 
-    def _apply(self, controller: Controller, decision, now: float) -> dict[str, Any]:
+    def _apply(
+        self,
+        controller: Controller,
+        decision,
+        now: float,
+        allowed_groups: tuple[str, ...] | list[str] | None = None,
+    ) -> dict[str, Any]:
+        allowed = self.cfg.groups if allowed_groups is None else allowed_groups
         record = SwitchRecord(
             at=now,
             group=decision.group,
@@ -256,7 +286,7 @@ class Engine:
         )
         if not self.cfg.dry_run:
             try:
-                controller.switch(decision.group, decision.target or "", self.cfg.groups)
+                controller.switch(decision.group, decision.target or "", allowed)
                 self.policy.record_switch(decision.group, now)
             except ControllerError as exc:
                 record.result = "failed"
@@ -288,7 +318,9 @@ class Engine:
                 "controller_version": self._controller_version,
                 "next_run_at": self._next_run_at,
                 "interval_s": self.cfg.interval_s,
-                "groups": list(self.cfg.groups),
+                "groups": list(self._managed_groups),
+                "configured_groups": list(self.cfg.groups),
+                "group_discovery": self.cfg.group_discovery,
                 "probe_url": self.cfg.probe.url,
                 "thresholds": {
                     "margin_ms": self.cfg.policy.margin_ms,

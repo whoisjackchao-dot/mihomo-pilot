@@ -26,7 +26,7 @@
 | cand-10 | `test_shortlist_keeps_each_region_represented` | R11/E09 | 纯按延迟取前 N 会让美国节点挤掉亚洲节点 |
 | cand-11 | `test_shortlist_respects_limit` | R11 | 总上限生效 |
 
-### 2.2 配置加载 `tests/test_config.py`（9 条）
+### 2.2 配置加载 `tests/test_config.py`（12 条）
 
 | 编号 | 函数 | 覆盖需求 | 断言要点 |
 | --- | --- | --- | --- |
@@ -39,8 +39,11 @@
 | cfg-07 | `test_env_dry_run_can_be_disabled` | R10/R07 | 环境变量可关干跑（容器场景） |
 | cfg-08 | `test_bad_port_is_rejected` | R10 | 端口越界报错 |
 | cfg-09 | `test_missing_file_raises` | R10/R09 | 配置缺失给出明确异常 |
+| cfg-10 | `test_group_discovery_defaults_off` | R10 | `group_discovery` 默认 `off`，显式组行为不变 |
+| cfg-11 | `test_rule_group_discovery_allows_empty_groups` | R10 | `groups: []` + `group_discovery: rule` 合法 |
+| cfg-12 | `test_rule_group_discovery_requires_known_mode` | R10 | 未知模式报错 |
 
-### 2.3 引擎与控制器契约 `tests/test_engine_contract.py`（6 条）
+### 2.3 引擎与控制器契约 `tests/test_engine_contract.py`（10 条）
 
 | 编号 | 函数 | 覆盖需求 | 断言要点 |
 | --- | --- | --- | --- |
@@ -50,6 +53,9 @@
 | eng-04 | `test_group_entries_are_reported` | R05 | 组指向组时解析到具体节点再比较 |
 | eng-05 | `test_controller_down_is_reported_not_raised` | R09 | 控制器不可达降级，不抛异常、不写入 |
 | eng-06 | `test_unknown_managed_group_is_skipped` | R06 | 不存在的组记错误并继续处理其它组 |
+| eng-07 | `test_every_managed_group_current_node_is_measured` | R02/R03 | 每个托管组的当前节点都进入测量队列 |
+| eng-09 | `test_rule_discovery_manages_group_when_named_group_is_empty` | R10/R03 | `groups: []` + `rule`：组名由 `/rules` 发现、写入白名单包含它、`snapshot().groups` 显示发现结果 |
+| eng-10 | `test_rule_discovery_failure_falls_back_to_explicit_groups` | R09/R10 | `/rules` 404 时退回显式 `groups`，本轮仍正常 |
 
 ### 2.4 策略 `tests/test_policy.py`（11 条）
 
@@ -93,7 +99,18 @@
 | --- | --- | --- | --- |
 | eng-08 | `test_restore_failure_is_retried_and_recorded` | R09/G9 | 还原被拒要重试（≥3 次）、写进 `Round.restore_errors`、且不能因此记一条切换历史 |
 
-合计 **55** 条自动化用例（`test_candidates` 11、`test_config` 9、`test_engine_contract` 8、`test_metrics` 4、`test_panel` 2、`test_policy` 12、`test_web` 5，其中参数化用例展开后为 55 个测试项）。
+### 2.8 规则发现 `tests/test_discover.py`（6 条，2026-12-23 新增）
+
+| 编号 | 函数 | 覆盖需求 | 断言要点 |
+| --- | --- | --- | --- |
+| disc-01 | `test_common_selector_of_proxied_rules_is_found` | R10 | 走代理的规则链共同经过的 Selector 即托管组（`🔰国外流量`） |
+| disc-02 | `test_match_chain_is_used_when_no_common_selector_exists` | R10 | 无公共 Selector 时退回 `Match` 链最深（最后）的 Selector |
+| disc-03 | `test_rules_going_direct_are_not_discovered` | R10 | 最终落到 `DIRECT` 的规则链不参与发现 |
+| disc-04 | `test_empty_or_missing_rules_return_nothing` | R10 | 空规则表返回 `[]` |
+| disc-05 | `test_cycle_is_broken_without_hanging` | R10 | `now` 成环不死循环、不误选 |
+| disc-06 | `test_selector_pointing_directly_to_node` | R10 | Match → Selector → 节点：返回该 Selector |
+
+合计 **66** 个测试项（`test_candidates` 11、`test_config` 12、`test_discover` 6、`test_engine_contract` 10、`test_metrics` 4、`test_panel` 2、`test_policy` 12、`test_web` 5；参数化展开后 66）。
 
 ## 3. 错误变异敏感性
 
@@ -121,6 +138,7 @@
 | R08 候选筛选 | cand-01…cand-07 |
 | R09 容错 | eng-05、cfg-09 |
 | R10 配置 | cfg-01…cfg-09 |
+| R10/R13 规则发现托管组 | cfg-10…cfg-12、disc-01…disc-06、eng-09、eng-10 |
 | R11 探测口径 | cand-08…cand-11、E10/E11 |
 | R12 可交付 | CI workflow、README |
 
@@ -132,6 +150,7 @@
 | 2026-12-05 09:0x | `python -m pytest` | **50 passed**, 1 warning（第三方 anyio 弃用，与本项目无关） |
 | 2026-12-05 09:23 | `python -m pytest` | **52 passed**（补地区保底与多组测量用例） |
 | 2026-12-05 09:45 | `python -m pytest` | **55 passed**, 1 warning, 8.24s（新增还原重试 1 条 + 面板 2 条） |
+| 2026-12-23 08:50 | `python -m pytest -o addopts= -q` | **66 passed**, 1 warning, 8.55s（新增 `test_discover.py` 6 条、配置 3 条、引擎 2 条） |
 
 ## 6. 自动化裁决者纪律
 

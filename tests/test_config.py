@@ -28,6 +28,21 @@ def test_empty_groups_is_rejected():
         parse_config({"groups": []})
 
 
+def test_group_discovery_defaults_off():
+    assert parse_config({}).group_discovery == "off"
+
+
+def test_rule_group_discovery_allows_empty_groups():
+    cfg = parse_config({"groups": [], "group_discovery": "rule"})
+    assert cfg.groups == ()
+    assert cfg.group_discovery == "rule"
+
+
+def test_rule_group_discovery_requires_known_mode():
+    with pytest.raises(ConfigError, match="group_discovery"):
+        parse_config({"group_discovery": "magic"})
+
+
 def test_negative_margin_is_rejected():
     with pytest.raises(ConfigError, match="大于 0"):
         parse_config({"policy": {"margin_ms": 0}})

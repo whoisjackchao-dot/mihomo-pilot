@@ -32,7 +32,7 @@ mihomo 的 `url-test` 用**节点自己报的 API 延迟**排序，这个值和�
 做：
 
 - 每轮先按 API 延迟初筛，再对候选做真实 TLS 端到端复测（中位数，多采样）
-- 只在配置的组（默认 `Google` / `YouTube` / `全球代理`）上写 `PUT /proxies/{group}`
+- 只在配置的组（默认 `Google` / `YouTube` / `全球代理`）上写 `PUT /proxies/{group}`；订阅刷新把组名改掉后，可设 `group_discovery: rule` 从 `/rules` 自动发现共享出口组（`groups: []` 时只用自动发现）
 - 切换需要连续 `confirmations` 轮认定同一目标，且改善超过 `margin_ms`
 - 冷却时间、每小时切换上限、失败自动重试；控制器不可达时降级为"只报告不动作"
 - 测量结束还原组时最多重试 3 次，失败写进 `round.restore_errors` 并在面板显示，不静默
@@ -68,7 +68,7 @@ curl -s http://127.0.0.1:8787/api/status | head -c 800
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pytest                 # 55 个测试，不需要真实 mihomo
+python -m pytest                 # 66 个测试，不需要真实 mihomo
 python -m mihomo_pilot -c config.yaml --once    # 只跑一轮，便于调试
 ```
 
@@ -81,7 +81,8 @@ python -m mihomo_pilot -c config.yaml --once    # 只跑一轮，便于调试
 | --- | --- |
 | `controller.url` / `secret` | mihomo external-controller，secret 对应 yaml 的 `secret:` |
 | `proxy.url` / `username` / `password` | 端到端探测走的代理端口；yaml 有 `authentication:` 时必须填 |
-| `groups` | 白名单，只写这些组；组不存在会被跳过并记错误 |
+| `groups` | 白名单，只写这些组；组不存在会被跳过并记错误。`group_discovery: rule` 时可为空 |
+| `group_discovery` | `off`（默认，只用 `groups`）或 `rule`：每轮按 mihomo `/rules` 自动发现共享出口 Selector（所有走代理规则链的交点；无交点退回 `Match` 链最后一个 Selector），与 `groups` 取并集去重 |
 | `probe.url` | 必须 HTTPS；建议就是你真的在用的站点（默认 google 204） |
 | `probe.per_region` | 初筛按地区保底，否则会全被美国节点占满 |
 | `policy.*` | `margin_ms` / `confirmations` / `cooldown_s` / `max_switch_per_hour` |
@@ -93,7 +94,7 @@ python -m mihomo_pilot -c config.yaml --once    # 只跑一轮，便于调试
 - **已建立的连接不会因切换组而迁移**，新连接才走新节点。
 - 容器重启后策略状态（冷却、切换次数）清零，最多可能导致一次多余切换。
 - Prometheus 指标都以 `mihomo_pilot_` 开头，`/metrics` 是唯一推荐的采集入口。
-- 长稳性采样：`tools/soak.sh` 每 10 分钟往 `/root/mihomo-pilot/soak.log` 追加一行内存/健康状态（cron 已装好）；跑够 24h 后 `tail -20 soak.log` 就是 soak 数据。
+- 长稳性采样：`tools/soak.sh` 每 10 分钟往 `/root/mihomo-pilot/soak.log` 追加一行内存/健康状态/`status=`（cron 已装好）；`/api/status` 的 `status` 才说明最近一轮是否正常（`/healthz` 200 不代表 controller 可用）；跑够 24h 后 `tail -20 soak.log` 就是 soak 数据。
   升级注意：在 Windows 上打 tar 包会丢执行位，覆盖 tools/ 后要重新 `chmod +x /root/mihomo-pilot/tools/soak.sh`，否则 cron 每 10 分钟静默失败（实测踩坑：soak.log 停在旧时间戳，logread 里每 10 分钟一条 cron.err）。
 
 ### 验证工具（`tools/`，都在开发机上跑，不参与容器运行）

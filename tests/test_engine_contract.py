@@ -28,6 +28,8 @@ class FakeMihomo:
         self.puts: list[tuple[str, str]] = []
         #: None = 全部成功；N = 前 N 次 PUT 成功，之后一律 500（用于复现还原失败）
         self.fail_put_after: int | None = None
+        #: None = /rules 返回 404；list = 原样作为 rules 字段返回
+        self.rules: list[dict] | None = []
 
     def proxies(self) -> dict:
         payload = {
@@ -63,6 +65,10 @@ def serve(fake: FakeMihomo) -> tuple[ThreadingHTTPServer, str]:
                 return self._json({"version": "fake-1.0"})
             if parts == ["connections"]:
                 return self._json({"connections": []})
+            if parts == ["rules"]:
+                if fake.rules is None:
+                    return self._json({"message": "not found"}, status=404)
+                return self._json({"rules": fake.rules})
             if parts == ["proxies"]:
                 return self._json({"proxies": fake.proxies()})
             if len(parts) == 3 and parts[0] == "proxies" and parts[2] == "delay":
@@ -240,3 +246,39 @@ def test_restore_failure_is_retried_and_recorded(fake):
     # 写失败不能被记成一次成功切换
     assert engine.snapshot()["history"] == []
     assert round_.to_dict()["restore_errors"] == round_.restore_errors
+
+
+def test_rule_discovery_manages_group_when_named_group_is_empty(fake):
+    """groups: [] + group_discovery: rule → 组名从 /rules 推出来，无需写死。"""
+
+    fake_state, url = fake
+    fake_state.rules = [{"type": "Match", "payload": "", "proxy": "Google"}]
+    cfg = parse_config(
+        {
+            "controller": {"url": url, "timeout_s": 2},
+            "groups": [],
+            "group_discovery": "rule",
+            "probe": {"samples": 1, "top_n": 5, "timeout_s": 2},
+            "policy": {"margin_ms": 10, "confirmations": 1, "cooldown_s": 0},
+            "dry_run": False,
+        }
+    )
+    engine = engine_mod.Engine(cfg)
+    round_ = engine.run_once(now=1000.0)
+
+    assert round_.controller_ok
+    assert round_.groups["Google"]["best"] == "C"
+    assert fake_state.groups["Google"] == "C"
+    assert {group for group, _ in fake_state.puts} == {"Google"}
+    assert engine.snapshot()["groups"] == ["Google"]
+    assert engine.snapshot()["group_discovery"] == "rule"
+
+
+def test_rule_discovery_failure_falls_back_to_explicit_groups(fake):
+    fake_state, url = fake
+    fake_state.rules = None  # /rules → 404
+    engine = engine_mod.Engine(replace(config_for(url, dry_run=True), group_discovery="rule"))
+    round_ = engine.run_once(now=1000.0)
+
+    assert round_.controller_ok
+    assert round_.groups["Google"]["best"] == "C"

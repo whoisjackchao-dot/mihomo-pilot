@@ -20,6 +20,7 @@ import yaml
 # 真实打开 google 要 800ms"的节点也判成好节点（docs/07-evidence-log.md E10/E11）。
 DEFAULT_PROBE_URL = "https://www.google.com/generate_204"
 DEFAULT_GROUPS = ("Google", "YouTube", "全球代理")
+GROUP_DISCOVERY_MODES = ("off", "rule")
 
 
 class ConfigError(ValueError):
@@ -75,6 +76,7 @@ class Config:
     controller: ControllerConfig = field(default_factory=ControllerConfig)
     proxy: ProxyConfig = field(default_factory=ProxyConfig)
     groups: tuple[str, ...] = DEFAULT_GROUPS
+    group_discovery: str = "off"
     candidates: CandidatesConfig = field(default_factory=CandidatesConfig)
     policy: PolicyConfig = field(default_factory=PolicyConfig)
     probe: ProbeConfig = field(default_factory=ProbeConfig)
@@ -123,7 +125,7 @@ def parse_config(raw: dict[str, Any]) -> Config:
         raise ConfigError("配置文件顶层必须是映射")
 
     known = {
-        "controller", "proxy", "groups", "candidates", "policy",
+        "controller", "proxy", "groups", "group_discovery", "candidates", "policy",
         "probe", "server", "interval_s", "dry_run", "log_level",
     }
     unknown = set(raw) - known
@@ -186,14 +188,20 @@ def parse_config(raw: dict[str, Any]) -> Config:
     if not 0 < server.port < 65536:
         raise ConfigError("server.port 必须在 1–65535")
 
+    group_discovery = str(raw.get("group_discovery", "off")).strip().lower()
+    if group_discovery not in GROUP_DISCOVERY_MODES:
+        raise ConfigError(
+            f"group_discovery 只能是 {GROUP_DISCOVERY_MODES} 之一，实际是 {group_discovery!r}"
+        )
     groups = _str_tuple(raw.get("groups", DEFAULT_GROUPS), "groups")
-    if not groups:
-        raise ConfigError("groups 不能为空：本程序只对白名单组执行切换")
+    if not groups and group_discovery == "off":
+        raise ConfigError("groups 不能为空：本程序只对白名单组执行切换（或设置 group_discovery: rule 自动发现）")
 
     config = Config(
         controller=controller,
         proxy=proxy,
         groups=groups,
+        group_discovery=group_discovery,
         candidates=candidates,
         policy=policy,
         probe=probe,

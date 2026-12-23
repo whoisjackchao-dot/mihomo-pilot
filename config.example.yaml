@@ -12,11 +12,16 @@ proxy:
   username: ""                      # 若配置了 authentication，这里必须填
   password: ""
 
-# 只对这些组执行切换；其它组一律不碰
+# 显式托管组；只对这些组执行切换，其它组一律不碰。
+# 订阅刷新后组名会变（2026-12-20 事故）：可把 groups 留空并设 group_discovery: rule。
 groups:
   - Google
   - YouTube
   - 全球代理
+
+# off（默认）= 只用上面的显式 groups；
+# rule = 每轮从 mihomo /rules 自动发现共享出口 Selector，与显式 groups 取并集去重。
+group_discovery: off
 
 candidates:
   include: []                       # 正则白名单，空表示全部
@@ -53,4 +58,3 @@ server:
 interval_s: 60
 dry_run: true                       # 首次部署请保持 true，观察一轮后再改 false
 log_level: INFO
-
