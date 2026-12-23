@@ -188,7 +188,11 @@ def parse_config(raw: dict[str, Any]) -> Config:
     if not 0 < server.port < 65536:
         raise ConfigError("server.port 必须在 1–65535")
 
-    group_discovery = str(raw.get("group_discovery", "off")).strip().lower()
+    gd_raw = raw.get("group_discovery", "off")
+    # YAML 1.1 把未加引号的 off 解析成布尔 False（config.example.yaml 曾因此启动失败）。
+    if gd_raw is False:
+        gd_raw = "off"
+    group_discovery = str(gd_raw).strip().lower()
     if group_discovery not in GROUP_DISCOVERY_MODES:
         raise ConfigError(
             f"group_discovery 只能是 {GROUP_DISCOVERY_MODES} 之一，实际是 {group_discovery!r}"

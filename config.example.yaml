@@ -21,7 +21,7 @@ groups:
 
 # off（默认）= 只用上面的显式 groups；
 # rule = 每轮从 mihomo /rules 自动发现共享出口 Selector，与显式 groups 取并集去重。
-group_discovery: off
+group_discovery: "off"            # 必须加引号：YAML 1.1 会把裸 off 解析成布尔 False
 
 candidates:
   include: []                       # 正则白名单，空表示全部

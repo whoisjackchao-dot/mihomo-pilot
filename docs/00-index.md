@@ -42,8 +42,8 @@
 | `04-adr.md` | ADR 索引 |
 | `contracts/` | 契约冻结 |
 | `05-plan.md` | 里程碑 `M1`–`M4`、DoR、外部授权表 |
-| `06-test-matrix.md` | 66 条用例与需求追踪矩阵 |
-| `07-evidence-log.md` | `T/C/H/D` 证据 `E01`–`E37` |
+| `06-test-matrix.md` | 67 条用例与需求追踪矩阵 |
+| `07-evidence-log.md` | `T/C/H/D` 证据 `E01`–`E38` |
 | `08-readiness.md` | 开发就绪核查 |
 | `09-acceptance.md` | 逐条验收与未执行项 |
 | `10-delivery.md` | 交付清单 |
@@ -53,7 +53,7 @@
 
 ## 交接
 
-- **完成**：阶段 0–5 文档、`M1` 契约、`M2` 实现（66 测试）、`M3` 真机验收（含自动切换、`nft` 故障注入、`G9` 写失败注入、写边界快照）、容器部署于 `.138`、`M4` 发布到 GitHub（tag `v0.1.0`，单发布提交）；2026-12-23 订阅改名事故后补 `group_discovery: rule`（免改 `groups`）与 soak `status=`。
+- **完成**：阶段 0–5 文档、`M1` 契约、`M2` 实现（67 测试）、`M3` 真机验收（含自动切换、`nft` 故障注入、`G9` 写失败注入、写边界快照）、容器部署于 `.138`、`M4` 发布到 GitHub（tag `v0.1.0`，单发布提交）；2026-12-23 订阅改名事故后补 `group_discovery: rule`（免改 `groups`）与 soak `status=`。
 - **关键事实**：目标机 mihomo v1.19.33，controller `127.0.0.1:9090` secret `<CONTROLLER_SECRET>`（**2026-12-05 已轮换**，由 uci `openclash.config.dashboard_password` 决定，改 yaml 无效），代理口 `7893` 需 Basic 认证（yaml `authentication:` 来自 uci `@authentication[0]`）；路由器上**没有 python3**，解析 JSON 要在 Windows 侧做；远端仓库 <https://github.com/whoisjackchao-dot/mihomo-pilot>，推送凭据存于 Windows 凭据管理器（`LegacyGeneric:target=git:https://github.com`），**不要写进 `.git/config`**。
 - **不要重复询问**：Python+FastAPI、三组托管、延迟初筛+端到端复测、只读面板+metrics、允许真实写、`mihomo-pilot`+MIT、Docker host 网络、不改 yaml。
 - **已知不可信**：客户端跨 2.4GHz Wi-Fi 的延迟不代表容器内基线；API 延迟不代表体感；吞吐不可比（`B01`）；`iptables` 在 iStoreOS 24.10 上不生效，注入要用 `nft`（`B09`）。

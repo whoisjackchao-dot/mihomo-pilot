@@ -68,3 +68,9 @@ def test_missing_file_raises(tmp_path):
 
     with pytest.raises(ConfigError, match="不存在"):
         load_config(tmp_path / "nope.yaml")
+
+
+def test_yaml_off_for_group_discovery_is_accepted():
+    # YAML 1.1 把未加引号的 off 解析成布尔 False（config.example.yaml 曾因此启动失败）
+    cfg = parse_config({"group_discovery": False})
+    assert cfg.group_discovery == "off"

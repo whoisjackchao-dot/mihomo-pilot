@@ -68,7 +68,7 @@ curl -s http://127.0.0.1:8787/api/status | head -c 800
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pytest                 # 66 个测试，不需要真实 mihomo
+python -m pytest                 # 67 个测试，不需要真实 mihomo
 python -m mihomo_pilot -c config.yaml --once    # 只跑一轮，便于调试
 ```
 

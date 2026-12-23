@@ -42,6 +42,7 @@
 | cfg-10 | `test_group_discovery_defaults_off` | R10 | `group_discovery` 默认 `off`，显式组行为不变 |
 | cfg-11 | `test_rule_group_discovery_allows_empty_groups` | R10 | `groups: []` + `group_discovery: rule` 合法 |
 | cfg-12 | `test_rule_group_discovery_requires_known_mode` | R10 | 未知模式报错 |
+| cfg-13 | `test_yaml_off_for_group_discovery_is_accepted` | R10 | YAML 1.1 把裸 `off` 解析成布尔 `False`，仍按 `"off"` 处理（CI 冒烟暴露） |
 
 ### 2.3 引擎与控制器契约 `tests/test_engine_contract.py`（10 条）
 
@@ -110,7 +111,7 @@
 | disc-05 | `test_cycle_is_broken_without_hanging` | R10 | `now` 成环不死循环、不误选 |
 | disc-06 | `test_selector_pointing_directly_to_node` | R10 | Match → Selector → 节点：返回该 Selector |
 
-合计 **66** 个测试项（`test_candidates` 11、`test_config` 12、`test_discover` 6、`test_engine_contract` 10、`test_metrics` 4、`test_panel` 2、`test_policy` 12、`test_web` 5；参数化展开后 66）。
+合计 **67** 个测试项（`test_candidates` 11、`test_config` 13、`test_discover` 6、`test_engine_contract` 10、`test_metrics` 4、`test_panel` 2、`test_policy` 12、`test_web` 5；参数化展开后 67）。
 
 ## 3. 错误变异敏感性
 
@@ -151,6 +152,7 @@
 | 2026-12-05 09:23 | `python -m pytest` | **52 passed**（补地区保底与多组测量用例） |
 | 2026-12-05 09:45 | `python -m pytest` | **55 passed**, 1 warning, 8.24s（新增还原重试 1 条 + 面板 2 条） |
 | 2026-12-23 08:50 | `python -m pytest -o addopts= -q` | **66 passed**, 1 warning, 8.55s（新增 `test_discover.py` 6 条、配置 3 条、引擎 2 条） |
+| 2026-12-23 10:45 | `python -m pytest -o addopts= -q` | **67 passed**, 1 warning, 9.69s（新增 cfg-13：YAML `off`→`False` 兼容） |
 
 ## 6. 自动化裁决者纪律
 
