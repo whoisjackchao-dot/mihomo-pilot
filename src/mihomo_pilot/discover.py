@@ -1,14 +1,14 @@
 """Rule-based discovery of the managed group(s).
 
 Subscriptions rename groups when they are refreshed (2026-12-20: ``Google`` /
-``YouTube`` / ``全球代理`` disappeared and ``🔰国外流量`` became the shared exit).
+``YouTube`` / ``全球代理`` disappeared and ``🔰代理出口`` became the shared exit).
 Writing the name in the config breaks silently after such a refresh, so the
 pilot can derive the name from mihomo's own rule table instead.
 
 The rule is derived from data the controller already exposes (``GET /rules``):
 every rule whose target is a group is followed through ``now`` links.  Chains
 that end at a concrete node are proxied traffic; the deepest Selector shared by
-all of them is the exit group (``🔰国外流量`` in the 2026-12-20 subscription).
+all of them is the exit group (``🔰代理出口`` in the 2026-12-20 subscription).
 If no common Selector exists we fall back to the last Selector of the
 ``Match`` rule's chain.
 """

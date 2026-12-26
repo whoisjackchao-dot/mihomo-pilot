@@ -14,7 +14,7 @@
 
 ## 现在的行为（一句话）
 
-每 120s：按 API 延迟初筛 → 按地区保底取 6–10 个候选 → 逐个临时钉住并测 `https://www.google.com/generate_204` 的完整 TLS 首字节（2 次取中位）→ 还原 → 对托管组（`groups` 显式白名单，或 `group_discovery: rule` 从 `/rules` 自动发现共享出口 Selector，本订阅现为 `🔰国外流量`），只有连续 2 轮同一目标且改善 > 40ms 才 `PUT` 过去。
+每 120s：按 API 延迟初筛 → 按地区保底取 6–10 个候选 → 逐个临时钉住并测 `https://www.google.com/generate_204` 的完整 TLS 首字节（2 次取中位）→ 还原 → 对托管组（`groups` 显式白名单，或 `group_discovery: rule` 从 `/rules` 自动发现共享出口 Selector，本订阅现为 `🔰代理出口`），只有连续 2 轮同一目标且改善 > 40ms 才 `PUT` 过去。
 
 ## 已冻结的契约
 
@@ -48,6 +48,7 @@
 | `09-acceptance.md` | 逐条验收与未执行项 |
 | `10-delivery.md` | 交付清单 |
 | `SECURITY.md` | 威胁模型、2026-12-05 凭据泄露事件与轮换记录、扫描工具用法 |
+| `11-security-audit-2026-12-26.md` | 安全审计：凭据/订阅信息扫描、依赖漏洞（starlette→修复）、bandit 研判、节点名脱敏记录 |
 
 ---
 

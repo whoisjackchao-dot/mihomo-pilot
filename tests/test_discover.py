@@ -7,10 +7,10 @@ from mihomo_pilot.discover import discover_rule_groups
 
 def make_proxies() -> dict[str, dict]:
     return {
-        "⚓️其他流量": {"type": "Selector", "now": "🔰国外流量", "all": ["🔰国外流量"]},
-        "🎬ai": {"type": "Selector", "now": "🔰国外流量", "all": ["🔰国外流量"]},
+        "⚓️其他流量": {"type": "Selector", "now": "🔰代理出口", "all": ["🔰代理出口"]},
+        "🎬ai": {"type": "Selector", "now": "🔰代理出口", "all": ["🔰代理出口"]},
         "Ⓜ️微软服务": {"type": "Selector", "now": "DIRECT", "all": ["DIRECT"]},
-        "🔰国外流量": {"type": "Selector", "now": "♻️自动选择", "all": ["♻️自动选择", "A"]},
+        "🔰代理出口": {"type": "Selector", "now": "♻️自动选择", "all": ["♻️自动选择", "A"]},
         "♻️自动选择": {"type": "URLTest", "now": "A", "all": ["A", "B"]},
         "A": {"type": "Vmess"},
         "B": {"type": "Vless"},
@@ -29,12 +29,12 @@ def make_rules() -> list[dict]:
 
 
 def test_common_selector_of_proxied_rules_is_found():
-    assert discover_rule_groups(make_proxies(), make_rules()) == ["🔰国外流量"]
+    assert discover_rule_groups(make_proxies(), make_rules()) == ["🔰代理出口"]
 
 
 def test_match_chain_is_used_when_no_common_selector_exists():
     rules = [{"type": "Match", "payload": "", "proxy": "⚓️其他流量"}]
-    assert discover_rule_groups(make_proxies(), rules) == ["🔰国外流量"]
+    assert discover_rule_groups(make_proxies(), rules) == ["🔰代理出口"]
 
 
 def test_rules_going_direct_are_not_discovered():

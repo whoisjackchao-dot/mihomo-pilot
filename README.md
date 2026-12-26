@@ -6,6 +6,7 @@
 
 > 仓库：<https://github.com/whoisjackchao-dot/mihomo-pilot>｜MIT｜v0.1.0
 > 验收记录（含未通过的项）：[`docs/09-acceptance.md`](docs/09-acceptance.md)｜已知限制见文末。
+> 新手使用说明：[`USAGE.md`](USAGE.md)｜安全审计：[`docs/11-security-audit-2026-12-26.md`](docs/11-security-audit-2026-12-26.md)。
 
 ## 为什么不是 url-test
 
@@ -21,7 +22,7 @@ mihomo 的 `url-test` 用**节点自己报的 API 延迟**排序，这个值和�
 
 实测效果（2026-12-05，3.86G 内存的 x86 旁路路由，OpenClash + 香港/美国节点）：
 
-- `YouTube` / `全球代理` 两个组从 `🇺🇸 美国-BGP-12`（676.7 ms）自动切到 `🇭🇰 香港-BGP-SSR-02`（178.1 ms），改善 **498.6 ms（3.8×）**，切换记录含时间/来源/目标/判据/结果；
+- `YouTube` / `全球代理` 两个组从 `🇺🇸 美国节点-A`（676.7 ms）自动切到 `🇭🇰 香港节点-A`（178.1 ms），改善 **498.6 ms（3.8×）**，切换记录含时间/来源/目标/判据/结果；
 - 稳定后三组连续多轮保持在最优节点 ±1%，`Google` 组全程未误切；
 - 控制器被人为阻断时，该轮 `controller_ok=false`、8.1 s 结束、**没有写任何组**，恢复后下一轮自动继续；
 - 镜像 69 MB，常驻内存 40 MiB。

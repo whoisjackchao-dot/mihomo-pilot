@@ -72,7 +72,7 @@ nft delete rule inet fw4 input handle $h
 
 ### G4 写边界
 
-对比快照（`D:\DSH\tmp\groups_before.json` vs 09:23 复采）：`手动选择`、`自动选择`、`漏网之鱼`、`游戏平台+`、`Netflix`、`Ai+`、`Telegram`、`Disney+`、`HBO`、`PrimeVideo`、`Bahamut`、`Apple`、`Microsoft`、`Bilibili`、`GLOBAL` 共 15 个组**全部未变**；托管的三组在快照时刻均已稳定在 `🇭🇰 Basic-香港-BGP-SSR-02|v202611`。
+对比快照（`D:\DSH\tmp\groups_before.json` vs 09:23 复采）：`手动选择`、`自动选择`、`漏网之鱼`、`游戏平台+`、`Netflix`、`Ai+`、`Telegram`、`Disney+`、`HBO`、`PrimeVideo`、`Bahamut`、`Apple`、`Microsoft`、`Bilibili`、`GLOBAL` 共 15 个组**全部未变**；托管的三组在快照时刻均已稳定在 `🇭🇰 香港节点-A`。
 
 ### G9 写失败注入（真机，可复现）
 
@@ -92,8 +92,8 @@ python -m mihomo_pilot --config config.g9.yaml
 
 | 场景 | 注入计数 | 应用表现 | 真机组 | 判定 |
 | --- | --- | --- | --- | --- |
-| `put500`（全部 PUT 失败） | 每轮 5 次注入 | 全部样本 `failures=1`；`decision=hold/no_measurement`；`history` 空 | **未改动**（仍 `SSR-02`） | 不误切、不误记 ✔ |
-| `putfail2`（前 2 次放行） | `put_forwarded=2`、`put_injected=5` | `round.restore_errors` 一条：`Google 还原到 🇭🇰 Basic-香港-BGP-SSR-02|v202611 失败（已重试 3 次）: PUT /proxies/Google 返回 500`；`history` 空 | 被钉在 `SSR-03`（**还原失败**） | 缺陷可见、可诊断 ✔ |
+| `put500`（全部 PUT 失败） | 每轮 5 次注入 | 全部样本 `failures=1`；`decision=hold/no_measurement`；`history` 空 | **未改动**（仍 `香港节点-A`） | 不误切、不误记 ✔ |
+| `putfail2`（前 2 次放行） | `put_forwarded=2`、`put_injected=5` | `round.restore_errors` 一条：`Google 还原到 🇭🇰 香港节点-A 失败（已重试 3 次）: PUT /proxies/Google 返回 500`；`history` 空 | 被钉在 `香港节点-G`（**还原失败**） | 缺陷可见、可诊断 ✔ |
 | 解除注入 | 0 | 一轮内恢复 `cur 207.3 / best 179.9 / hold below_margin` | 正常 | 自愈 ✔ |
 
 注意：探测链路必须写 `http://192.168.31.138:7893`。第一次跑这个实验时写成 `127.0.0.1:7893`（Windows 上没有该端口），样本全失败，看起来像"写失败导致测量失败"，证据被污染。
@@ -108,7 +108,7 @@ python tools/jitter_replay.py --status D:\DSH\tmp\cycles\g3-baseline.json --roun
 
 | 基线 | 抖动 | 轮数 | 切换 | 误切 |
 | --- | --- | --- | --- | --- |
-| 4 节点（SSR-03 180 / SSR-01 192 / 台湾 272 / 日本 324） | ±30% seed 7 | 30 | 0 | 0 |
+| 4 节点（香港节点-G 180 / 香港节点-F 192 / 台湾 272 / 日本 324） | ±30% seed 7 | 30 | 0 | 0 |
 | 同上 | ±30% seed 2026 | 30 | 0 | 0 |
 | 同上 | ±50% seed 7 | 30 | 0 | 0 |
 | 2 节点（从非最优节点出发） | ±30% seed 7 / 42 | 30 | 各 1 | 0 |

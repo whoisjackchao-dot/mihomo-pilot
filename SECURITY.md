@@ -76,6 +76,19 @@ Basic 口令当作 `findstr` 的搜索关键字写了进去，随后推送到公
 - CI `.github/workflows/ci.yml` 的 `secrets` job：`fetch-depth: 0` 扫全历史。
 - `PUBLISH.md` 的发布自查改成"从本地 `config.yaml` 读真实值再比对"，不再把值写进文档。
 
+## 2026-12-26 安全审计
+
+完整报告：[`docs/11-security-audit-2026-12-26.md`](docs/11-security-audit-2026-12-26.md)。要点：
+
+- 凭据 / 订阅信息：`secret_scan` 工作区 + 全历史 **0 命中**；没有订阅 URL、节点地址、UUID。
+  但文档与测试曾引用真实订阅的**节点显示名**，已全部换成通用占位名（如 `🇭🇰 香港节点-A`）。
+- 依赖：`pip-audit` 发现 `starlette 0.48.0` 有 12 条已知公告（被 `fastapi<0.120` 的旧区间锁住），
+  已升级为 `fastapi 0.168.5` / `starlette 1.11.2`，audit **0**，67 测试通过；CI 新增 `audit` job。
+- CI 已收紧：顶层 `permissions: contents: read`、Actions 固定到 commit SHA。
+- 容器已收紧：`cap_drop: ALL` + `no-new-privileges`。
+- 仍未做（见报告 §5）：面板鉴权（Q07）、SSH `root/root` 改强口令/密钥、防火墙限 LAN、
+  controller 路径 URL encode。
+
 ## 建议加固（未做，取决于使用者的接受度）
 
 1. 路由器 SSH 当前是 `root/root`，建议改成强口令 + 仅密钥登录，或至少限制来源网段。

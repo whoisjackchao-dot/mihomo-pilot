@@ -67,7 +67,7 @@
 - [x] 不修改全局安全策略：不碰 mihomo yaml、不改防火墙、不重启 OpenClash（故障注入用的 nft 规则在验收后已删除，`iptables -S INPUT` 已复核）
 - [x] 从交付源码可构建功能等价产物（容器内构建，26s）
 - [x] 测试进程/监听/临时文件已清理；用户既有环境未被破坏（`/overlay` 增量 77.6MB 可 `docker compose down --rmi local` 回收）
-- [x] 普通用户全流程（安装 → 配置 → 核心操作 → 状态查看 → 失败处理 → **退出/卸载**）→ 卸载与重装已演练：`docker compose down --rmi local`（容器与镜像均删除）→ `docker compose up -d --build` → 39s 内 `healthy`、首轮 `controller_ok=true`、三组仍指向 `🇭🇰 Basic-香港-BGP-SSR-02`；**重建出的镜像 ID 与首次构建完全一致**（`sha256:ba583232…`），说明构建不含不确定性来源（时间戳/随机化），但仍不宣称逐字节可复现
+- [x] 普通用户全流程（安装 → 配置 → 核心操作 → 状态查看 → 失败处理 → **退出/卸载**）→ 卸载与重装已演练：`docker compose down --rmi local`（容器与镜像均删除）→ `docker compose up -d --build` → 39s 内 `healthy`、首轮 `controller_ok=true`、三组仍指向 `🇭🇰 香港节点-A`；**重建出的镜像 ID 与首次构建完全一致**（`sha256:ba583232…`），说明构建不含不确定性来源（时间戳/随机化），但仍不宣称逐字节可复现
 
 ## 6. 脱敏检查（已执行，记录在此）
 

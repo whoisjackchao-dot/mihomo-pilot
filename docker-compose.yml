@@ -11,6 +11,11 @@ services:
     container_name: mihomo-pilot
     network_mode: host
     restart: unless-stopped
+    # 容器只需要读配置、调本机两个端口：不需要任何 capability，也不允许提权。
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       MIHOMO_PILOT_CONFIG: /app/config.yaml
       # 日志时间与宿主一致，排障时不用心算时区

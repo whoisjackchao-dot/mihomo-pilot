@@ -42,8 +42,8 @@
 | `E02` | `curl -m6 -o /dev/null -w '%{http_code}' https://registry-1.docker.io/v2/`；`docker pull alpine:3.20` | 401（正常鉴权挑战）耗时 0.77s；拉取成功，镜像 7.81MB | 可从 Docker Hub 直连拉镜像。**不能**断言大镜像（>500MB）在 1.3G 可用空间下可行 |
 | `E03` | `curl -H 'Authorization: Bearer <CONTROLLER_SECRET>' http://127.0.0.1:9090/version` | `{"meta":true,"version":"v1.19.33"}` | 控制器 REST 可达，Bearer secret 生效 |
 | `E04` | 分别用 `127.0.0.1`、`[::1]`、`192.168.31.138` 加 `-U Clash:<PROXY_PASSWORD>` 经 7893 请求 gstatic | 三者均 `204`，耗时 0.58–0.65s；不带凭据返回 `407` | 容器可用 host 网络或 LAN IP + Basic 认证做**端到端**探测。**不能**断言容器 bridge 网络下 DNS/fake-ip 解析行为 |
-| `E05` | `bench.py` 以 `CLASH_GROUP=Google` 对 5 个候选切组后实测 TLS 首字节 | 香港-家庭宽带-02 `181ms`；日本-BGP-01 `341ms`；香港-BGP-09 `394–830ms`；新加坡 `576–1015ms`；美国-BGP-05【优化】`810–899ms`；下载全部 ≈21Mbps | **API 延迟与真实体感可显著背离**（API 排序里 US-BGP-12 38ms 最低，实测却是 800ms 级），所以必须两段式判据。下载速率被客户端 2.4GHz 链路卡死，**不能**据此区分节点带宽 |
-| `E06` | `GET /connections` 观察 `chains` | `www.google.com` → `Basic-美国-BGP-12 -> 自动选择 -> Google`；`wins.windows.com` → `DIRECT -> Microsoft` | 切换必须命中正确的组；只改 `手动选择` 对 Google 流量无效。出口 IP 探针（ip-api）走的是 `全球代理` 链路，不能用来验证 `Google` 组 |
+| `E05` | `bench.py` 以 `CLASH_GROUP=Google` 对 5 个候选切组后实测 TLS 首字节 | 香港节点-B `181ms`；日本节点-A `341ms`；香港节点-C `394–830ms`；新加坡 `576–1015ms`；美国节点-C【优化】`810–899ms`；下载全部 ≈21Mbps | **API 延迟与真实体感可显著背离**（API 排序里 美国节点-A 38ms 最低，实测却是 800ms 级），所以必须两段式判据。下载速率被客户端 2.4GHz 链路卡死，**不能**据此区分节点带宽 |
+| `E06` | `GET /connections` 观察 `chains` | `www.google.com` → `美国节点-A -> 自动选择 -> Google`；`wins.windows.com` → `DIRECT -> Microsoft` | 切换必须命中正确的组；只改 `手动选择` 对 Google 流量无效。出口 IP 探针（ip-api）走的是 `全球代理` 链路，不能用来验证 `Google` 组 |
 | `E07` | `grep` 读取 yaml 的 `authentication` 与端口段 | yaml 由订阅生成、含 `authentication` 全局段、单文件 82KB；OpenClash 在订阅更新时会覆盖整份 yaml | **不得**以改 yaml 作为产品手段；只能用运行时 API。这是设计约束而非偏好 |
 
 > 隔离实验是**历史特征证据**，不得冒充产品测试。`E05` 的数值来自 Windows 客户端跨 Wi-Fi 的链路，不能作为容器内部署后的性能基线。

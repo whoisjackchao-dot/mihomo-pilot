@@ -79,7 +79,7 @@
 
 ## 交付后增量（2026-12-23）
 
-- 事故：2026-12-20 订阅 sync 后组改名，`groups` 写死的 pilot 每轮 `controller_error`（`E34`）；临时把 `groups` 改成 `🔰国外流量` 恢复（`E35`）。
+- 事故：2026-12-20 订阅 sync 后组改名，`groups` 写死的 pilot 每轮 `controller_error`（`E34`）；临时把 `groups` 改成 `🔰代理出口` 恢复（`E35`）。
 - 增量 1：`tools/soak.sh` 每行追加 `status=<status>`，不再只看 `healthz=200`。
 - 增量 2：`group_discovery: rule` 从 `/rules` 自动发现共享出口 Selector（`ADR-005`、`R13`、`E36`），与显式 `groups` 并集去重。
 - 测试：**67 passed**（新增 discover 6 / config 4 / engine 2），`06-test-matrix.md` 已同步。

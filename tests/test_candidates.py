@@ -23,13 +23,13 @@ def test_builtin_targets_are_never_candidates(name):
 
 
 def test_concrete_node_is_candidate():
-    assert is_candidate("🇭🇰 Basic-香港-家庭宽带-02|v202611", "Shadowsocks", CandidatesConfig()) is True
+    assert is_candidate("🇭🇰 香港节点-B", "Shadowsocks", CandidatesConfig()) is True
 
 
 def test_exclude_pattern_matches():
     cfg = CandidatesConfig(exclude=("美国",))
-    assert is_candidate("🇺🇸 Basic-美国-BGP-12", "Vmess", cfg) is False
-    assert is_candidate("🇭🇰 Basic-香港-BGP-09", "Vmess", cfg) is True
+    assert is_candidate("🇺🇸 美国节点-A", "Vmess", cfg) is False
+    assert is_candidate("🇭🇰 香港节点-C", "Vmess", cfg) is True
 
 
 def test_include_pattern_is_whitelist():
@@ -54,13 +54,13 @@ def test_bad_regex_raises():
 
 
 def test_region_key_uses_flag_prefix():
-    assert region_key("🇭🇰 Basic-香港-BGP-09|v202611") == "🇭🇰"
-    assert region_key("🇺🇸 美国-BGP-05【优化】") == "🇺🇸"
+    assert region_key("🇭🇰 香港节点-C") == "🇭🇰"
+    assert region_key("🇺🇸 美国节点-C【优化】") == "🇺🇸"
 
 
 def test_region_key_falls_back_to_first_token():
-    assert region_key("Basic-香港-BGP-09") == "Basic"
-    assert region_key("德国【优化】") == "德国"
+    assert region_key("Node-香港-1") == "Node"
+    assert region_key("德国-节点A【优化】") == "德国"
 
 
 def test_shortlist_keeps_each_region_represented():

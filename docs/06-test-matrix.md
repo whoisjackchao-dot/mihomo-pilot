@@ -104,7 +104,7 @@
 
 | 编号 | 函数 | 覆盖需求 | 断言要点 |
 | --- | --- | --- | --- |
-| disc-01 | `test_common_selector_of_proxied_rules_is_found` | R10 | 走代理的规则链共同经过的 Selector 即托管组（`🔰国外流量`） |
+| disc-01 | `test_common_selector_of_proxied_rules_is_found` | R10 | 走代理的规则链共同经过的 Selector 即托管组（`🔰代理出口`） |
 | disc-02 | `test_match_chain_is_used_when_no_common_selector_exists` | R10 | 无公共 Selector 时退回 `Match` 链最深（最后）的 Selector |
 | disc-03 | `test_rules_going_direct_are_not_discovered` | R10 | 最终落到 `DIRECT` 的规则链不参与发现 |
 | disc-04 | `test_empty_or_missing_rules_return_nothing` | R10 | 空规则表返回 `[]` |

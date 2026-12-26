@@ -38,13 +38,13 @@
 | E03 | 磁盘余量 | `df -h` | `/overlay` 1.9G，可用 1.3G | 实测 |
 | E04 | 控制器可达 | `GET /version` | v1.19.33（with_gvisor） | 实测 |
 | E05 | 探测端口 | `curl -x 127.0.0.1:7893` 带/不带凭据 | 204 / 407 | 实测 |
-| E06 | 50 节点 API 延迟扫描 | `monitor.py sweep` | US-BGP-12 38ms … US【优化】197ms | 实测 |
-| E07 | 端到端横评（旧脚本，HTTP 204） | `bench.py` | HK-家庭宽带-02 181ms / US 810ms | 实测 |
+| E06 | 50 节点 API 延迟扫描 | `monitor.py sweep` | 美国节点-A 38ms … US【优化】197ms | 实测 |
+| E07 | 端到端横评（旧脚本，HTTP 204） | `bench.py` | 香港节点-B 181ms / US 810ms | 实测 |
 | E08 | 初筛偏差 | 首版 `top_n=4` 按 API 延迟取前四 | 候选全是美国节点（414–622ms），香港节点根本没进复测 | 实测 |
 | E09 | 分区保底修复 | `shortlist(per_region=2, top_n=10)` 后重跑 | 测到 11 节点，HK 104.8ms 首次出现 | 实测 |
 | E10 | 明文 204 的度量失真 | 同一节点、同一时段：`http://gstatic` 177ms vs `https://google` 429ms | 明文只花 1 RTT，判不出 TLS 慢的节点 | 实测 |
 | E11 | TLS 拆解 | `curl -w tls=%{time_appconnect}` | google 620ms / gstatic 133ms / wikipedia 458ms / github 453ms | 实测 |
-| E12 | 真实收益 | 切换前 Windows→google 中位 815–930ms；切到 HK-BGP-SSR-02 后 201ms | 4.5× 改善，见 C/H 记录 | 实测 |
+| E12 | 真实收益 | 切换前 Windows→google 中位 815–930ms；切到 香港节点-A 后 201ms | 4.5× 改善，见 C/H 记录 | 实测 |
 | E13 | 假节点 | `/proxies` 里混有 `Expire:`/`Sync:`/`Traffic:`/`官网` 条目 | 已加入默认 exclude | 实测 |
 
 ### D 类（文档/官方）
@@ -59,11 +59,11 @@
 | 时间 | 命令 | 结果 | 备注 |
 | --- | --- | --- | --- |
 | 2026-12-05 08:56 | `python -m mihomo_pilot --once`（HTTP 204 探测，top_n=4） | 9.3s，5 节点，`awaiting_confirmation`，改善 189ms | E08 发现点 |
-| 2026-12-05 08:57 | 同上 + `per_region=2, top_n=10` | 10.2s，11 节点，best=HK-BGP-01 104.8ms | E09 |
-| 2026-12-05 08:58 | `config.live-test.yaml --once`（真实写入） | 切 `美国-BGP-05【优化】`→`香港-BGP-04`，Windows 中位 815ms（未改善） | 引出 E10 |
+| 2026-12-05 08:57 | 同上 + `per_region=2, top_n=10` | 10.2s，11 节点，best=香港节点-F 104.8ms | E09 |
+| 2026-12-05 08:58 | `config.live-test.yaml --once`（真实写入） | 切 `美国节点-C【优化】`→`香港节点-E`，Windows 中位 815ms（未改善） | 引出 E10 |
 | 2026-12-05 08:59 | `curl -w tls=…` 逐站点拆解 | gstatic 133ms / google 620ms / wiki 458ms | E11 |
-| 2026-12-05 09:00 | 探测 URL 换成 `https://www.google.com/generate_204` 重跑 | 13 节点，HK-家庭宽带-01 179.8ms，BGP-04 429ms | 排序变了，说明明文探测不可信 |
-| 2026-12-05 09:01 | `config.google-live.yaml --once`（真实写入） | 切到 `香港-BGP-SSR-02` 182.6ms；Windows 中位 **201ms** | E12 |
+| 2026-12-05 09:00 | 探测 URL 换成 `https://www.google.com/generate_204` 重跑 | 13 节点，香港节点-D 179.8ms，香港节点-E 429ms | 排序变了，说明明文探测不可信 |
+| 2026-12-05 09:01 | `config.google-live.yaml --once`（真实写入） | 切到 `香港节点-A` 182.6ms；Windows 中位 **201ms** | E12 |
 | 2026-12-05 09:0x | `python -m pytest` | 52 passed | 与 `06-test-matrix.md` 对应 |
 
 ## 状态变更记录（追加）
@@ -105,8 +105,8 @@
 
 | 编号 | 主张 | 获取方式 | 级别 |
 | --- | --- | --- | --- |
-| E21 | 全部 `PUT` 失败时应用不写组、不记历史 | `tools/fake_controller.py --mode put500` + 应用指向注入代理：每轮 5 次注入、样本全 `failures=1`、`decision=hold/no_measurement`、`history` 空、路由器 `Google` 仍 `SSR-02` | 实测 |
-| E22 | 钉住成功但还原失败时，组被留在候选节点且现在会报错 | `--mode putfail2`：`put_forwarded=2`、`put_injected=5`、`round.restore_errors` 一条（"已重试 3 次"）、真机组停在 `SSR-03`、`history` 空 → 修复前这种失败只进日志 | 实测（发现缺陷） |
+| E21 | 全部 `PUT` 失败时应用不写组、不记历史 | `tools/fake_controller.py --mode put500` + 应用指向注入代理：每轮 5 次注入、样本全 `failures=1`、`decision=hold/no_measurement`、`history` 空、路由器 `Google` 仍 `香港节点-A` | 实测 |
+| E22 | 钉住成功但还原失败时，组被留在候选节点且现在会报错 | `--mode putfail2`：`put_forwarded=2`、`put_injected=5`、`round.restore_errors` 一条（"已重试 3 次"）、真机组停在 `香港节点-G`、`history` 空 → 修复前这种失败只进日志 | 实测（发现缺陷） |
 | E23 | 还原失败在面板与 `/api/status` 均可见 | 面板 HTML 含 `restore_errors` 与"还原失败"；`test_panel_surfaces_restore_errors` | 实测 + 单测 |
 | E24 | ±30% 抖动回放不误切 | `tools/jitter_replay.py`：4 节点基线 30 轮 ×（seed 7 / 2026 / ±50%）均 0 次切换；2 节点基线各 1 次切换 0 误切 | 模型回放（非真机注入） |
 | E25 | 代码已发布到 GitHub 且远端与本地一致 | `git push` `b5cff42..b4baad0 HEAD -> main`，`ls-tree` 远端 61 个文件，`merge-base == b4baad0` | 实测 |
@@ -133,11 +133,11 @@
 
 | 编号 | 主张 | 获取方式 | 级别 |
 | --- | --- | --- | --- |
-| E30 | 探测噪声 ±30% 时策略不误切 | 暂停生产容器后跑 `tools/g3_live.py --baseline-rounds 6 --jitter-rounds 20`：阶段 A 拿到基线真值（香港家庭宽带-02 184.2、家庭宽带-01 201.6、日本 350–374、台湾 262–3354ms 抖动大）；阶段 B 经 `tools/jitter_proxy.py` 注入 112 个请求（均值 13ms、上限 54ms），20 轮全部 `hold`（`current_is_best` / `below_margin` / `awaiting_confirmation`，确认从未凑满 2 次），**切换 0 次、误切 0 次** | 实测（真机注入） |
+| E30 | 探测噪声 ±30% 时策略不误切 | 暂停生产容器后跑 `tools/g3_live.py --baseline-rounds 6 --jitter-rounds 20`：阶段 A 拿到基线真值（香港节点-B 184.2、香港节点-D 201.6、日本 350–374、台湾 262–3354ms 抖动大）；阶段 B 经 `tools/jitter_proxy.py` 注入 112 个请求（均值 13ms、上限 54ms），20 轮全部 `hold`（`current_is_best` / `below_margin` / `awaiting_confirmation`，确认从未凑满 2 次），**切换 0 次、误切 0 次** | 实测（真机注入） |
 
 - 注入形态：`delay = 180ms × U(−0.3, +0.3)`，负值截断为 0 → 实际是"单侧延迟尖刺"（0–54ms），比对称噪声更接近真实网络的偶发重传。
 - 2026-12-05 10:00 教训：**两个引擎同时钉住同一个组会互相污染测量**（生产容器在跑时，另一个引擎读到 `now=台湾` 且 `current_e2e_ms=3354.9`，纯属两边抢着钉住/还原）；做真机实验前先 `docker stop mihomo-pilot`，结束后 `docker start`。
-- 实验期间的生产中断：10:03–10:06 约 3 分钟（容器停），恢复后 `state ok`、三组均 `SSR-02` 182ms。
+- 实验期间的生产中断：10:03–10:06 约 3 分钟（容器停），恢复后 `state ok`、三组均 `香港节点-A` 182ms。
 
 ## 交付后证据（B03 与 9.5h 稳定性）
 
@@ -151,11 +151,17 @@
 
 | 编号 | 日期 | 结论 | 证据等级 | 记录 |
 | --- | --- | --- | --- | --- |
-| `E34` | 2026-12-23 | 订阅 sync 2026-12-20 13:29:01 后组被改名：`Google`/`YouTube`/`全球代理` 不复存在，新拓扑 `🔰国外流量`(Selector)→`♻️自动选择`(URLTest)/`🔯故障转移`，`🎬ai`/`🎬国外媒体`/`⚓️其他流量`→`🔰国外流量`；pilot 的 `groups` 仍是旧名 → 每轮 `controller_error`（组不存在），策略不生效；**healthz 一直 200**，所以旧 soak 日志看不出故障 | 实测 | `docker logs` 的 `不存在`；`/api/status` `status: controller_error`；soak.log 1523 行 healthz 全 200 |
-| `E35` | 2026-12-23 08:24–08:27 | 临时修复：备份 `config.yaml.bak-20261223`，把 `groups` 改为 `["🔰国外流量"]` 重建容器；08:27:04 `SWITCH 🔰国外流量: 🇺🇸 Basic-美国-BGP-08 → 🇭🇰 Basic-香港-家庭宽带-02`（提升 476.8ms，applied），`status: ok` | 实测 | `/api/status` history、docker logs |
-| `E36` | 2026-12-23 | 规则发现：新增 `group_discovery: rule`（`discover_rule_groups` 取走代理规则链共同经过的最深 Selector，无公共项退回 Match 链末 Selector）；真机 `/rules`（1646 条）+ `/proxies` 快照上计算得 `['🔰国外流量']`；本地 **66 passed**（新增 11 条：discover 6 / config 3 / engine 2） | 实测（真机快照）+ T | `D:\DSH\tmp\rules.json`、`D:\DSH\tmp\px.json`；`07` 下方命令 |
-| `E37` | 2026-12-23 10:34 | 部署增量：config 改为 `groups: []` + `group_discovery: rule`；`docker compose up -d --build` 重建容器（镜像 `sha256:44fa15c5…`，69.3MB，healthy）。`/api/status`：`status: ok`、`groups: ["🔰国外流量"]`、`configured_groups: []`、`group_discovery: rule`、首轮 `controller_ok: true`、decision hold `current_is_best`（香港-家庭宽带-01，176.2ms）；soak 10:34:48 行出现 `healthz=200 | status=ok` | 实测 | `/api/status`、`docker ps`、`soak.log` |
+| `E34` | 2026-12-23 | 订阅 sync 2026-12-20 13:29:01 后组被改名：`Google`/`YouTube`/`全球代理` 不复存在，新拓扑 `🔰代理出口`(Selector)→`♻️自动选择`(URLTest)/`🔯故障转移`，`🎬ai`/`🎬国外媒体`/`⚓️其他流量`→`🔰代理出口`；pilot 的 `groups` 仍是旧名 → 每轮 `controller_error`（组不存在），策略不生效；**healthz 一直 200**，所以旧 soak 日志看不出故障 | 实测 | `docker logs` 的 `不存在`；`/api/status` `status: controller_error`；soak.log 1523 行 healthz 全 200 |
+| `E35` | 2026-12-23 08:24–08:27 | 临时修复：备份 `config.yaml.bak-20261223`，把 `groups` 改为 `["🔰代理出口"]` 重建容器；08:27:04 `SWITCH 🔰代理出口: 🇺🇸 美国节点-B → 🇭🇰 香港节点-B`（提升 476.8ms，applied），`status: ok` | 实测 | `/api/status` history、docker logs |
+| `E36` | 2026-12-23 | 规则发现：新增 `group_discovery: rule`（`discover_rule_groups` 取走代理规则链共同经过的最深 Selector，无公共项退回 Match 链末 Selector）；真机 `/rules`（1646 条）+ `/proxies` 快照上计算得 `['🔰代理出口']`；本地 **66 passed**（新增 11 条：discover 6 / config 3 / engine 2） | 实测（真机快照）+ T | `D:\DSH\tmp\rules.json`、`D:\DSH\tmp\px.json`；`07` 下方命令 |
+| `E37` | 2026-12-23 10:34 | 部署增量：config 改为 `groups: []` + `group_discovery: rule`；`docker compose up -d --build` 重建容器（镜像 `sha256:44fa15c5…`，69.3MB，healthy）。`/api/status`：`status: ok`、`groups: ["🔰代理出口"]`、`configured_groups: []`、`group_discovery: rule`、首轮 `controller_ok: true`、decision hold `current_is_best`（香港节点-D，176.2ms）；soak 10:34:48 行出现 `healthz=200 | status=ok` | 实测 | `/api/status`、`docker ps`、`soak.log` |
 | `E38` | 2026-12-23 10:47 | CI `image` job 首跑失败（exit 7）：`config.example.yaml` 里 `group_discovery: off` 被 PyYAML（YAML 1.1）解析成布尔 `False` → 启动 `ConfigError: group_discovery 只能是 ('off', 'rule') 之一，实际是 'false'` → 容器退出、healthz 连不上。修复：示例加引号 `"off"`；`parse_config` 把布尔 `False` 归一为 `"off"`；新增 cfg-13，**67 passed** | 实测（CI 日志）+ T | `D:\DSH\tmp\ci-image-951e437.log` |
 
 - 教训（2026-12-23）：应用"进程活着"的健康检查（healthz 200）不等于业务正常；soak 必须记录 `/api/status` 的 `status`。同因：订阅刷新会改 group 名，写死的 `groups` 会在刷新后静默失效——用 `group_discovery: rule` 从 `/rules` 自动发现。
-- 2026-12-23 本地验证命令：`python -m pytest -o addopts= -q` → `66 passed, 1 warning in 8.55s`；真机快照验证：`discover_rule_groups(json(px)['proxies'], json(rules)['rules']) == ['🔰国外流量']`。
+- 2026-12-23 本地验证命令：`python -m pytest -o addopts= -q` → `66 passed, 1 warning in 8.55s`；真机快照验证：`discover_rule_groups(json(px)['proxies'], json(rules)['rules']) == ['🔰代理出口']`。
+
+## 安全审计（2026-12-26）
+
+| 编号 | 日期 | 结论 | 证据等级 | 记录 |
+| --- | --- | --- | --- | --- |
+| `E39` | 2026-12-26 | 安全升级部署：`requirements.txt` 升级为 `fastapi>=0.168,<0.170` + `starlette>=1.6.0,<2.0`（修复 starlette 0.48.0 的 12 条公告，`pip-audit` 12→0，新依赖下 `pytest` 67 passed）；传 `.138` 后 `docker compose up -d --build` 重建（镜像 `sha256:ffe057e8…`，healthy）。`docker exec pip list`：fastapi 0.168.5、starlette 1.11.2、uvicorn 0.39.0、pydantic 2.14.4、httpx 0.28.1、anyio 4.16.0。同轮 `docker-compose.yml` 加 `cap_drop: ALL` 与 `no-new-privileges:true` 后容器正常启动；`/api/status`：`status: ok`、`groups: ["🔰代理出口"]`、`group_discovery: rule`、首轮 `controller_ok: true`、decision hold `below_margin`（当前 182.7ms）。CI 加 `permissions: contents: read`、Actions 固定 SHA、`audit` job；仓库内订阅派生节点显示名已脱敏（见 `11-security-audit-2026-12-26.md`） | 实测 + T | `.138` 的 `docker ps` / `docker exec pip list` / `/api/status`；本地 `pip-audit` 输出、`pytest` |
